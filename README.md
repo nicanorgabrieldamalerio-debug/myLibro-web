@@ -3,8 +3,8 @@
 Frontend-only web app (React + Vite + Tailwind CSS). It uses **mock/sample data** that follows the SRS (no backend or database).
 The mock API lives in `src/mock/mockApi.js`; data is saved in the browser's localStorage, so it survives a refresh.
 
-**Live site (Vercel):** `PASTE-YOUR-VERCEL-LINK-HERE`
-**GitHub:** `PASTE-YOUR-REPOSITORY-LINK-HERE`
+**Live site (Vercel):** https://mylibro-web.vercel.app/
+**GitHub:** https://github.com/nicanorgabrieldamalerio-debug/myLibro-web.git
 
 ## Roles and demo accounts
 | Role | Login page | Login | Password |
@@ -77,7 +77,7 @@ docker run -d --name mylibro -p 8080:80 mylibro:1.0
 Files: `Dockerfile` (two stages: Node builds the app, Nginx serves `dist/`), `.dockerignore`, `nginx.conf` (sends every route to `index.html`, so refreshing an inner page works), `docker-compose.yml`.
 
 ## Deployment
-- **Live link:** `PASTE-YOUR-VERCEL-LINK-HERE`
+- **Live link:** https://mylibro-web.vercel.app/
 - Hosted on **Vercel**, connected to this GitHub repository. Every merge to `main` deploys to production automatically; every pull request gets a preview link.
 - `vercel.json` rewrites all paths to `index.html`, so refreshing an inner page (for example `/admin/reports`) does not return a 404.
 - No environment variables or secrets are needed (mock data only). Nothing secret is committed; `.env` is git-ignored.

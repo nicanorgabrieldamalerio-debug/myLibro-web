@@ -101,3 +101,7 @@ src/ui.jsx           shared components (Badge, Alert, Table, Field, Avatar)
 src/index.css        theme colors (Light and Dark) + button/input/card styles
 Dockerfile · nginx.conf · docker-compose.yml · .dockerignore · vercel.json
 ```
+## Team
+| Name | Role |
+| --- | --- |
+| Princess Beth Mendez | Project Manager |

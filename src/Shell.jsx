@@ -122,6 +122,12 @@ export default function Shell({ user, links, base, onOut, theme, setTheme, child
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => { setMobileOpen(false); }, [loc.pathname, desktop]); // close the drawer after picking a page
+    useEffect(() => { // browser tab shows the page name, e.g. "Book Catalog – myLibro"
+    const extra = { profile: 'Edit Profile', settings: 'Settings & Privacy', help: 'Help & Support' };
+    const page = links.find(([to]) => to === loc.pathname)?.[1] || extra[loc.pathname.split('/').pop()] || 'myLibro';
+    document.title = `${page} – myLibro`;
+    return () => { document.title = 'myLibro – MSUN-IDS'; };
+  }, [loc.pathname, links]);
   useEffect(() => { // mobile drawer: Escape closes it, page behind does not scroll
     if (!mobileOpen) return;
     const key = e => e.key === 'Escape' && setMobileOpen(false);

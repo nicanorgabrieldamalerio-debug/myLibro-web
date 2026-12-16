@@ -155,6 +155,7 @@ export default function Shell({ user, links, base, onOut, theme, setTheme, child
           <ProfileMenu user={user} base={base} theme={theme} setTheme={setTheme} onOut={onOut} />
         </header>
         <main className="w-full p-4 md:p-6">{children}</main>
+        <footer className="border-t px-4 py-4 text-center text-xs text-stone-500 md:px-6">© 2026 myLibro · MSU-Naawan IDS</footer>
       </div>
     </div>);
 }

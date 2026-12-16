@@ -105,3 +105,5 @@ Dockerfile · nginx.conf · docker-compose.yml · .dockerignore · vercel.json
 | Name | Role |
 | --- | --- |
 | Princess Beth Mendez | Project Manager |
+| Nicanor Gabriel Damalerio | Developer |
+| Jonathan Geronimo Jr. | System Analyst |

@@ -23,7 +23,7 @@ export default function Inventory() {
   const stat = (t, n, s, warn) => <div className={`rounded-xl border border-t-4 bg-surface p-4 ${warn ? 'border-t-accent' : 'border-t-brand'}`}><div className="text-sm">{warn && '⚠ '}{t}</div><div className="text-3xl font-bold text-brand-ink">{n.toLocaleString()}</div><small className="text-stone-600">{s}</small></div>;
   return <><h1 className="text-2xl font-bold">Inventory Records</h1><p className="mb-3 text-sm text-stone-600">Physical count entry</p>
     <div className="card">
-      <label className="block text-sm font-semibold">Date of count<input type="date" className="input mt-1 max-w-[220px] font-normal" value={date} onChange={e => setDate(e.target.value)} /></label>
+            <label className="flex flex-col items-start gap-2 text-sm font-semibold">Date of count<input type="date" className="input max-w-[220px] font-normal" value={date} onChange={e => setDate(e.target.value)} /></label>
       <label className="mt-3 block text-sm font-semibold" htmlFor="n">Accession/log number</label>
       <div className="mt-1 flex gap-2"><input id="n" className="input" inputMode="numeric" placeholder="Type an accession/log number" value={num} onChange={e => setNum(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add())} />
         <button type="button" className="btn-s shrink-0" onClick={add}>Add number</button></div>

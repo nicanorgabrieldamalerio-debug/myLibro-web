@@ -6,7 +6,9 @@ const TONE = {
   amber: 'bg-amber-100 text-amber-900 border-amber-800 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-500',
 };
 const MAP = { Available: ['✓', 'green'], Borrowed: ['●', 'blue'], Overdue: ['⚠', 'red'], Returned: ['✓', 'green'], Pending: ['…', 'amber'], Approved: ['✓', 'green'],
-  Rejected: ['✕', 'red'], Active: ['✓', 'green'], 'Not returned': ['✕', 'red'], Missing: ['?', 'red'], Disposed: ['🗑', 'amber'], Deactivated: ['⊘', 'red'] };
+  Rejected: ['✕', 'red'], Active: ['✓', 'green'], 'Not returned': ['✕', 'red'], Missing: ['?', 'red'], Disposed: ['🗑', 'amber'], Deactivated: ['⊘', 'red'],
+  Reserved: ['●', 'amber'], Released: ['●', 'blue'], Cancelled: ['⊘', 'amber'], 'Due today': ['!', 'amber'], 'Ready for pick-up': ['✓', 'green'],
+  Reading: ['●', 'blue'], Completed: ['✓', 'green'], 'Not started': ['○', null], Holiday: ['★', 'red'], Unreturned: ['✕', 'red'], Closed: ['⊘', 'amber'], Unread: ['●', 'blue'] };
 export const Badge = ({ s }) => { const [i, t] = MAP[s] || ['', null]; return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 px-2.5 py-0.5 text-xs font-bold ${t ? TONE[t] : 'border-stone-400'}`}><span aria-hidden>{i}</span>{s}</span>; };
 export const Alert = ({ type = 'e', children }) => children ? <div role={type === 'e' ? 'alert' : 'status'} className={`my-3 rounded-lg border-2 px-3 py-2 text-sm ${type === 'e' ? 'border-red-800 bg-red-50 text-red-900 dark:border-red-500 dark:bg-red-950 dark:text-red-200' : 'border-green-800 bg-green-50 text-green-900 dark:border-green-500 dark:bg-green-950 dark:text-green-200'}`}>{type === 'e' ? '⚠ ' : '✓ '}{children}</div> : null;
 export const Table = ({ head, rows, empty = 'No records yet.', loading }) => (

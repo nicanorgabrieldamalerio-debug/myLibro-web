@@ -10,12 +10,15 @@ import EBooks from './pages/EBooks.jsx';
 import Disposal from './pages/Disposal.jsx';
 import { Catalog, MyLoans, UserDashboard } from './pages/User.jsx';
 import { Profile, Settings, Help } from './pages/Account.jsx';
+import { EBookPage } from './pages/EBookReader.jsx';
+import SchoolCalendar from './pages/Calendar.jsx';
+import { NotificationsPage } from './Notifications.jsx';
 
 // [route, label, icon name from src/icons.jsx]
 const ADMIN = [['/admin', 'Dashboard', 'dashboard'], ['/admin/accounts', 'Account Approvals', 'userCheck'], ['/admin/accession', 'Accession Module', 'bookPlus'],
-  ['/admin/catalog', 'Book Catalog', 'library'], ['/admin/circulation', 'Circulation & Loans', 'swap'], ['/admin/inventory', 'Inventory Records', 'clipboard'],
+  ['/admin/catalog', 'Book Catalog', 'library'], ['/admin/circulation', 'Circulation & Loans', 'swap'], ['/admin/calendar', 'School Calendar', 'calendar'], ['/admin/inventory', 'Inventory Records', 'clipboard'],
   ['/admin/reports', 'Reports & Analytics', 'chart'], ['/admin/ebooks', 'e-Book Management', 'tablet'], ['/admin/disposal', 'Disposal Records', 'trash'], ['/admin/logs', 'Log History', 'history']];
-const USER = [['/app', 'Dashboard', 'dashboard'], ['/app/catalog', 'Library Catalog', 'bookOpen'], ['/app/mine', 'Clearance and History', 'clearance']];
+const USER = [['/app', 'Dashboard', 'dashboard'], ['/app/catalog', 'Library Catalog', 'bookOpen'], ['/app/mine', 'Clearance and History', 'clearance'], ['/app/ebooks', 'E-Book', 'tablet']];
 
 export default function App() {
   const nav = useNavigate();
@@ -46,11 +49,12 @@ export default function App() {
     <Shell user={user} links={admin ? ADMIN : USER} base={base} onOut={out} theme={theme} setTheme={setTheme}>
       {admin ? <Routes>
         <Route path="/admin" element={<Dashboard />} /><Route path="/admin/accounts" element={<Accounts />} /><Route path="/admin/accession" element={<Accession />} />
-        <Route path="/admin/catalog" element={<Catalog readOnly />} /><Route path="/admin/circulation" element={<Circulation />} />
+        <Route path="/admin/catalog" element={<Catalog readOnly />} /><Route path="/admin/circulation" element={<Circulation />} /><Route path="/admin/calendar" element={<SchoolCalendar />} />
         <Route path="/admin/inventory" element={<Inventory />} /><Route path="/admin/reports" element={<Reports />} /><Route path="/admin/ebooks" element={<EBooks />} /><Route path="/admin/disposal" element={<Disposal />} />
-        <Route path="/admin/logs" element={<Logs />} />{account}<Route path="*" element={<Navigate to="/admin" />} /></Routes>
+        <Route path="/admin/logs" element={<Logs />} /><Route path="/admin/notifications" element={<NotificationsPage base="/admin" />} />{account}<Route path="*" element={<Navigate to="/admin" />} /></Routes>
       : <Routes>
         <Route path="/app" element={<UserDashboard user={user} />} /><Route path="/app/catalog" element={<Catalog user={user} />} /><Route path="/app/mine" element={<MyLoans />} />
+        <Route path="/app/ebooks/:id?" element={<EBookPage user={user} />} /><Route path="/app/notifications" element={<NotificationsPage />} />
         {account}<Route path="*" element={<Navigate to="/app" />} /></Routes>}
     </Shell>);
 }

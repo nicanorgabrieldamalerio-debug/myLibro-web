@@ -1,17 +1,15 @@
-import { useState, useEffect } from 'react';
-import { apiBlob, useLoad } from '../api.js';
-import { Alert, Table } from '../ui.jsx';
+import { useState, lazy, Suspense } from 'react';
+import { useLoad } from '../api.js';
+import { Table } from '../ui.jsx';
 import { useAct, Msg } from './Admin.jsx';
 
-function Viewer({ book, onClose }) {
-  const [url, setUrl] = useState(''), [page, setPage] = useState(1), [err, setErr] = useState('');
-  useEffect(() => { let u; setUrl(''); setPage(1); setErr(''); apiBlob(`/ebooks/${book.id}/file`).then(b => { u = URL.createObjectURL(b); setUrl(u); }).catch(e => setErr(e.message)); return () => u && URL.revokeObjectURL(u); }, [book.id]);
-  return <div className="rounded-xl border bg-stone-200 p-3">
-    <div className="mb-2 flex items-center justify-between"><b>Viewing: {book.title}</b><button className="btn-t btn-sm" onClick={onClose}>Close</button></div>
-    <Alert>{err}</Alert>
-    {url ? <iframe key={page} title={book.title} src={`${url}#page=${page}&toolbar=0&navpanes=0`} className="h-[520px] w-full rounded bg-white" /> : !err && <div className="grid h-40 place-items-center text-stone-600">Loading…</div>}
-    <div className="mt-2 flex items-center justify-center gap-3"><button className="btn-t btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>← Previous</button><span className="text-sm">Page {page}</span><button className="btn-t btn-sm" onClick={() => setPage(page + 1)}>Next →</button></div>
-    <p className="mt-2 text-center text-sm text-stone-600">View only. This viewer has no download button.</p></div>;
+const PdfReader = lazy(() => import('../PdfReader.jsx'));
+function Viewer({ book, onClose }) { // same protected reader that students and faculty use
+  return <div className="rounded-xl border border-stone-200 bg-stone-100 p-3">
+    <div className="mb-2 flex items-center justify-between gap-2"><b className="min-w-0 truncate">Viewing: {book.title}</b><button className="btn-t btn-sm" onClick={onClose}>Close</button></div>
+    <Suspense fallback={<div className="grid h-40 place-items-center text-stone-600">Loading reader…</div>}>
+      <PdfReader key={book.id} ebook={book} watermark="MSU at Naawan-IDS · Admin preview" height="min(70vh, 760px)" /></Suspense>
+    <p className="mt-2 text-center text-sm text-stone-600">View only. No download or print button; students and faculty read e-books the same way.</p></div>;
 }
 
 export default function EBooks() {

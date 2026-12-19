@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, useLoad } from '../api.js';
 import { Alert, Badge, Table, Field } from '../ui.jsx';
+import { dueStatus, fmtDate, fmtDateTime, fmtShort } from '../lib/dueDate.js';
 
 export const useAct = reload => { const [m, setM] = useState({}); return [m, async (path, method = 'PATCH', body) => {
   try { const d = await api(path, { method, body }); setM({ ok: d.message }); reload?.(); return d; } catch (e) { setM({ err: e.message }); } }]; };
@@ -37,14 +38,34 @@ export function Accession() {
 }
 export function Circulation() {
   const { data, reload } = useLoad('/loans'); const [m, act] = useAct(reload); const L = data || [];
-  const btn = (id, a, label, cls) => <button className={`${cls} btn-sm`} onClick={() => confirm(`${label} request R${id}?`) && act(`/loans/${id}/${a}`)}>{label}</button>;
-  return <><h1 className="mb-3 text-2xl font-bold">Circulation & Loans</h1><Msg m={m} />
+  const btn = (id, a, label, cls, ask) => <button className={`${cls} btn-sm`} onClick={() => confirm(ask || `${label} request R${id}?`) && act(`/loans/${id}/${a}`)}>{label}</button>;
+  const who = l => <span>{l.full_name}<small className="block text-stone-600">{l.user_id} · {l.role === 'faculty' ? 'Faculty' : 'Student'}</small></span>;
+  const state = l => l.overdue ? 'Overdue' : dueStatus(l.due_at).dueToday ? 'Due today' : 'Borrowed';
+  // when the borrower wants the book (faculty Loan-out), and the due date it will get at Release (same rule as the server)
+  const borrowCell = l => l.borrow_on ? <b>{fmtDate(l.borrow_on)}</b> : <span className="text-stone-600">{l.request_type === 'Room-use' ? 'Same day' : 'When released'}</span>;
+  const dueCell = l => { const d = l.due_if_released; if (!d) return '—';
+    if (d.error) return <small className="font-semibold text-red-800 dark:text-red-300">{d.error}</small>;
+    return <span>{fmtDateTime(d.due_at)}<small className="block text-stone-600">{d.end_of_school_year ? 'End of the school year'
+      : d.adjusted ? `If released today; moved past ${[...new Set(d.skipped.map(x => x.reason))].join(', ')}` : 'If released today'}</small></span>; };
+  return <><h1 className="text-2xl font-bold">Circulation & Loans</h1>
+    <p className="mb-3 text-sm text-stone-600">Approve a request to reserve a copy, then click Release when the borrower picks it up. The due date is set at release. Faculty Loan-out books are due at the end of the school year.</p>
+    <Msg m={m} />
     <h2 className="mb-2 mt-5 text-lg font-bold">Pending Requests</h2>
-    <Table loading={!data} head={['Request ID', 'Book Title', 'User ID', 'Type', 'Date', 'Action']} empty="No pending requests." rows={L.filter(l => l.status === 'Pending').map(l => [`R${l.id}`, l.title, l.user_id, l.request_type, l.requested_at?.slice(0, 10), <span className="flex gap-2">{btn(l.id, 'approve', 'Approve', 'btn-s')}{btn(l.id, 'reject', 'Reject', 'btn-d')}</span>])} />
+    <Table loading={!data} head={['Request ID', 'Book Title', 'Borrower', 'Type', 'Requested', 'Borrow date', 'Due date', 'Action']} empty="No pending requests."
+      rows={L.filter(l => l.status === 'Pending').map(l => [`R${l.id}`, l.title, who(l), l.request_type, fmtShort(l.requested_at), borrowCell(l), dueCell(l),
+        <span className="flex flex-wrap gap-2">{btn(l.id, 'approve', 'Approve', 'btn-s')}{btn(l.id, 'reject', 'Reject', 'btn-d')}</span>])} />
+    <h2 className="mb-2 mt-5 text-lg font-bold">Approved: Waiting for Release</h2>
+    <Table loading={!data} head={['Request ID', 'Book Title', 'Borrower', 'Type', 'Approved', 'Borrow date', 'Due date', 'Action']} empty="No approved requests waiting for pick-up."
+      rows={L.filter(l => l.status === 'Approved').map(l => [`R${l.id}`, l.title, who(l), l.request_type, fmtShort(l.approved_at), borrowCell(l), dueCell(l),
+        <span className="flex flex-wrap gap-2">{btn(l.id, 'release', 'Release', 'btn-s', `Release "${l.title}" to ${l.full_name} now? ${l.due_if_released?.end_of_school_year ? 'It is due at the end of the school year.' : 'The due date starts now.'}`)}{btn(l.id, 'cancel', 'Cancel', 'btn-t', `Cancel the reservation for "${l.title}"? The copy goes back to the shelf.`)}</span>])} />
     <h2 className="mb-2 mt-5 text-lg font-bold">Borrowed Books</h2>
-    <Table loading={!data} head={['Borrow ID', 'Book Title', 'User ID', 'Date Borrowed', 'Due Date', 'Status', 'Action']} empty="No borrowed books." rows={L.filter(l => l.status === 'Approved').map(l => [`B-${l.id}`, l.title, l.user_id, l.borrowed_at?.slice(0, 10), l.due_date, <Badge s={l.overdue ? 'Overdue' : 'Borrowed'} />, btn(l.id, 'return', 'Mark Returned', 'btn-t')])} />
+    <Table loading={!data} head={['Borrow ID', 'Book Title', 'Borrower', 'Released', 'Due Date', 'Status', 'Action']} empty="No borrowed books."
+      rows={L.filter(l => l.status === 'Released').map(l => [`B-${l.id}`, l.title, who(l), fmtShort(l.borrowed_at), fmtDateTime(l.due_at),
+        <span><Badge s={state(l)} /><small className="block text-stone-600">{dueStatus(l.due_at).label}</small></span>, btn(l.id, 'return', 'Mark Returned', 'btn-t')])} />
     <h2 className="mb-2 mt-5 text-lg font-bold">Borrowing History</h2>
-    <Table loading={!data} head={['User ID', 'Book Title', 'Date Borrowed', 'Status']} rows={L.filter(l => ['Returned', 'Rejected'].includes(l.status)).map(l => [l.user_id, l.title, l.borrowed_at?.slice(0, 10) || '—', <Badge s={l.status} />])} /></>;
+    <Table loading={!data} head={['Borrower', 'Book Title', 'Requested', 'Released', 'Due', 'Returned', 'Status']}
+      rows={L.filter(l => ['Returned', 'Rejected', 'Cancelled'].includes(l.status)).map(l => [who(l), l.title, fmtShort(l.requested_at),
+        fmtShort(l.borrowed_at), l.due_at ? fmtDateTime(l.due_at) : '—', fmtShort(l.returned_at), <Badge s={l.status} />])} /></>;
 }
 export function Logs() {
   const { data } = useLoad('/logs');

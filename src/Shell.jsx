@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, roleLabel } from './ui.jsx';
 import Icon from './icons.jsx';
+import { NotificationBell } from './Notifications.jsx';
 
 const SIDEBAR_KEY = 'mylibro-sidebar';
 
@@ -30,7 +31,7 @@ function Sidebar({ links, mini, mobileOpen, onClose }) {
       </div>
       <nav className="flex-1 overflow-y-auto px-3">
         {links.map(([to, label, icon], i) => (
-          <NavLink key={to} to={to} end ref={i === 0 ? first : undefined} title={mini ? label : undefined}
+          <NavLink key={to} to={to} end={i === 0} ref={i === 0 ? first : undefined} title={mini ? label : undefined}
             className={({ isActive }) => `mb-1 flex items-center gap-3 rounded-lg border-l-4 py-2.5 focus-visible:outline focus-visible:outline-4 focus-visible:outline-accent
               ${mini ? 'md:justify-center md:px-0 px-3' : 'px-3'} ${isActive ? 'border-accent bg-white font-bold text-brand dark:bg-white/15 dark:text-white' : 'border-transparent hover:bg-white/10'}`}>
             <Icon name={icon} /><span className={`truncate ${mini ? 'md:sr-only' : ''}`}>{label}</span>
@@ -123,8 +124,9 @@ export default function Shell({ user, links, base, onOut, theme, setTheme, child
 
   useEffect(() => { setMobileOpen(false); }, [loc.pathname, desktop]); // close the drawer after picking a page
     useEffect(() => { // browser tab shows the page name, e.g. "Book Catalog – myLibro"
-    const extra = { profile: 'Edit Profile', settings: 'Settings & Privacy', help: 'Help & Support' };
-    const page = links.find(([to]) => to === loc.pathname)?.[1] || extra[loc.pathname.split('/').pop()] || 'myLibro';
+    const extra = { profile: 'Edit Profile', settings: 'Settings & Privacy', help: 'Help & Support', notifications: 'Notifications' };
+    const page = links.find(([to]) => to === loc.pathname)?.[1] || extra[loc.pathname.split('/').pop()]
+      || links.slice(1).find(([to]) => loc.pathname.startsWith(`${to}/`))?.[1] || 'myLibro';
     document.title = `${page} – myLibro`;
     return () => { document.title = 'myLibro – MSUN-IDS'; };
   }, [loc.pathname, links]);
@@ -152,7 +154,10 @@ export default function Shell({ user, links, base, onOut, theme, setTheme, child
             <button type="button" className="btn-icon" onClick={toggle} aria-label={toggleLabel} title={toggleLabel} aria-expanded={expanded} aria-controls="sidebar"><Icon name="panel" /></button>
             <b className="text-brand-ink">myLibro</b><span className="hidden truncate text-stone-600 sm:inline">· {user.role === 'admin' ? 'Admin portal' : `${roleLabel(user.role)} portal`}</span>
           </div>
-          <ProfileMenu user={user} base={base} theme={theme} setTheme={setTheme} onOut={onOut} />
+          <div className="flex items-center gap-1">
+            <NotificationBell base={base} />
+            <ProfileMenu user={user} base={base} theme={theme} setTheme={setTheme} onOut={onOut} />
+          </div>
         </header>
         <main className="w-full p-4 md:p-6">{children}</main>
         <footer className="border-t px-4 py-4 text-center text-xs text-stone-500 md:px-6">© 2026 myLibro · MSU-Naawan IDS</footer>

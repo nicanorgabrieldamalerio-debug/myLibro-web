@@ -91,7 +91,7 @@ export function NotificationsPage({ base = '/app' }) {
     <Alert>{err}</Alert><Alert type="o">{msg}</Alert>
     <div role="tablist" aria-label="Show" className="mb-3 inline-flex rounded-lg border border-stone-200 bg-surface p-1">
       {[['all', `All (${data?.items.length ?? 0})`], ['unread', `Unread (${data?.unread ?? 0})`]].map(([k, l]) =>
-        <button key={k} role="tab" aria-selected={show === k} type="button" onClick={() => setShow(k)} className={`rounded-md px-3 py-1.5 text-sm font-semibold ${show === k ? 'bg-brand text-white' : 'text-stone-700 hover:bg-stone-100'}`}>{l}</button>)}
+        <button key={k} role="tab" aria-selected={show === k} type="button" onClick={() => setShow(k)} className={`rounded-md px-3 py-1.5 text-sm font-semibold ${show === k ? 'bg-brand text-brand-on' : 'text-stone-700 hover:bg-stone-100'}`}>{l}</button>)}
     </div>
     <ul className="space-y-2">
       {!data ? <li className="card text-center text-stone-500">Loading…</li>

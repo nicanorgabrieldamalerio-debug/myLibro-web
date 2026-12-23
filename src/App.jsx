@@ -15,9 +15,9 @@ import SchoolCalendar from './pages/Calendar.jsx';
 import { NotificationsPage } from './Notifications.jsx';
 
 // [route, label, icon name from src/icons.jsx]
-const ADMIN = [['/admin', 'Dashboard', 'dashboard'], ['/admin/accounts', 'Account Approvals', 'userCheck'], ['/admin/accession', 'Accession Module', 'bookPlus'],
+const ADMIN = [['/admin', 'Dashboard', 'dashboard'], ['/admin/accounts', 'Account Management', 'userCheck'], ['/admin/accession', 'Accession Module', 'bookPlus'],
   ['/admin/catalog', 'Book Catalog', 'library'], ['/admin/circulation', 'Circulation & Loans', 'swap'], ['/admin/calendar', 'School Calendar', 'calendar'], ['/admin/inventory', 'Inventory Records', 'clipboard'],
-  ['/admin/reports', 'Reports & Analytics', 'chart'], ['/admin/ebooks', 'e-Book Management', 'tablet'], ['/admin/disposal', 'Disposal Records', 'trash'], ['/admin/logs', 'Log History', 'history']];
+  ['/admin/reports', 'Reports & Analytics', 'chart'], ['/admin/ebooks', 'E-Book Management', 'tablet'], ['/admin/disposal', 'Disposal Records', 'trash'], ['/admin/logs', 'Log History', 'history']];
 const USER = [['/app', 'Dashboard', 'dashboard'], ['/app/catalog', 'Library Catalog', 'bookOpen'], ['/app/mine', 'Clearance and History', 'clearance'], ['/app/ebooks', 'E-Book', 'tablet']];
 
 export default function App() {

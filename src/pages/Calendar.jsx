@@ -34,8 +34,8 @@ function MonthView({ ym, setYm, entries, onPick }) {
         return <button key={d} type="button" onClick={() => onPick(d)} title={why ? `${fmtDate(d)}: closed (${why})` : `${fmtDate(d)}: open`}
           aria-label={`${fmtDate(d)}${why ? `, closed: ${why}` : ', library open'}. Select to add an entry.`}
           className={`flex min-h-[52px] flex-col items-stretch rounded-lg border p-1 text-left align-top sm:min-h-[84px] ${out ? 'opacity-40' : ''}
-            ${list.length ? 'border-red-300 dark:border-red-800' : 'border-stone-200'} ${weekend && !list.length ? 'bg-stone-100' : 'bg-surface'} hover:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-600`}>
-          <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${d === today ? 'bg-brand text-white' : ''}`}>{Number(d.slice(8))}</span>
+            ${list.length ? 'border-red-300 dark:border-red-800' : 'border-stone-200'} ${weekend && !list.length ? 'bg-stone-100' : 'bg-surface'} hover:border-brand-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-600`}>
+          <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${d === today ? 'bg-brand text-brand-on' : ''}`}>{Number(d.slice(8))}</span>
           <span className="mt-0.5 hidden space-y-0.5 sm:block">{list.slice(0, 2).map(c => <span key={c.id} className={`block truncate rounded px-1 text-[11px] font-semibold ${CHIP[c.type]}`}>{c.name}</span>)}
             {list.length > 2 && <span className="block text-[11px] text-stone-600">+{list.length - 2} more</span>}</span>
           {list.length > 0 && <span className={`mx-auto mt-auto h-1.5 w-1.5 rounded-full sm:hidden ${list.some(c => c.type === 'Holiday') ? 'bg-red-600' : 'bg-amber-500'}`} aria-hidden />}

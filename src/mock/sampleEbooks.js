@@ -146,7 +146,7 @@ export const SAMPLES = {
     ],
   },
 
-  study: { // not in the library at start: a ready-to-upload PDF for trying e-Book Management
+  study: { // not in the library at start: a ready-to-upload PDF for trying E-Book Management
     title: 'Study Skills Handbook', subtitle: 'Simple Habits for Better Learning', author: AUTHOR, color: [0.29, 0.18, 0.42], seeded: false,
     pages: [
       [{ h: 'Plan Your Week' },

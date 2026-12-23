@@ -17,7 +17,7 @@ The mock API lives in `src/mock/mockApi.js`; data is saved in the browser's loca
 | Student | `/login` | `student@email.com` | `demo123` |
 | Faculty | `/faculty/login` | `faculty@institution.edu` | `demo123` |
 
-Other sample records: a **Pending** student (`pending@email.com`) and a **Deactivated** faculty account to demonstrate Account Approvals,
+Other sample records: a **Pending** student (`pending@email.com`) and a **Deactivated** faculty account to demonstrate Account Management,
 pending borrow requests, an approved request waiting for release (Earth Science, Room-use), an overdue book (Gen. Physics IV), returned books,
 and sample School Calendar holidays (Bonifacio Day, Immaculate Conception, Christmas Day, Rizal Day, New Year's Day).
 
@@ -86,8 +86,7 @@ To restore the original sample data, clear this site's data in the browser (F12 
 
 ## E-books
 - Students and Faculty open **E-Book** in the sidebar, search by title or author under **Available e-books**, and select a title: it opens in the reader beside the list.
-- The same page shows **Reading history**, **Pending requests**, and **Borrowed and unreturned books** with tabs: Pending, Approved, Borrowed,
-  Overdue (up to 7 days past due), Unreturned (more than 7 days past due) and Returned. Tap a row for its dates.
+- The page has search, category filters, Continue reading, book cards with My Shelf, and **Reading history**. Borrowing records are in **Clearance and History**.
 - The reader (PDF.js) draws each page as an image: Previous/Next (or arrow keys), page number, zoom. There is **no download or print button**,
   no selectable text, right-click and Ctrl+P / Ctrl+S are blocked, and a faint name/ID watermark is drawn on each page. A browser cannot block screenshots.
 - The last page read is saved; **My Reading History** lists title, author, first opened, last activity, last page, and Reading/Completed (Completed = reached the last page).

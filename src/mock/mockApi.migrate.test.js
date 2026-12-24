@@ -12,7 +12,8 @@ const v1 = {
 };
 const store = new Map([['mylibro:data:v1', JSON.stringify(v1)], ['token', '2']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() };
-const { api } = await import('./mockApi.js');
+const { api, startSession } = await import('./mockApi.js');
+localStorage.setItem('token', startSession(2));
 
 test('old "Approved" loans become "Released" with a 9:00 AM due time; new collections exist', async () => {
   const [l] = await api('/loans/mine');

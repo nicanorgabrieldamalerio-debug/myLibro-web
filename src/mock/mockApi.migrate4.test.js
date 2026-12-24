@@ -28,8 +28,8 @@ const v3 = {
 };
 const store = new Map([['mylibro:data:v1', JSON.stringify(v3)]]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() };
-const { api } = await import('./mockApi.js');
-const as = id => localStorage.setItem('token', String(id));
+const { api, startSession } = await import('./mockApi.js');
+const as = id => localStorage.setItem('token', startSession(id));
 
 test('faculty books on loan this school year move to the end-of-school-year due date', async () => {
   as(3);

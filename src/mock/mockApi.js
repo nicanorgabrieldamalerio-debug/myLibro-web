@@ -104,7 +104,7 @@ function addExamples(s, id) {
   if (student && !s.loans.some(l => l.user_id === student.id && l.status === 'Pending')) pending(student, 'Gen. Physics I', 'Room-use', 0, '');
   pending(faculty, 'Earth Science', 'Room-use', 0, '');
 }
-const ROLE_LABEL = { student: 'Student', faculty: 'Faculty', admin: 'Admin' };
+const ROLE_LABEL = { student: 'Student', faculty: 'Faculty', admin: 'Head Librarian', librarian: 'Librarian' };
 /** What the due date will be when the book is released (on the borrow date, or now), or { error } if it can't be released. */
 function dueFor(st, l) {
   const role = st.users.find(u => u.id === l.user_id)?.role;
@@ -123,7 +123,7 @@ function requestNote(st, l) {
   return { title: 'New borrowing request', message };
 }
 function addAdminNotes(st, l, nextId, created_at) {
-  st.users.filter(u => u.role === 'admin' && u.status === 'Active').forEach(a => {
+  st.users.filter(u => ['admin', 'librarian'].includes(u.role) && u.status === 'Active').forEach(a => {
     if (st.notifications.some(n => n.user_id === a.id && n.loan_id === l.id && n.type === 'new_request')) return;
     st.notifications.push({ id: nextId('notification'), user_id: a.id, loan_id: l.id, type: 'new_request', ...requestNote(st, l), created_at, read_at: null });
   });
@@ -170,6 +170,50 @@ function migrate(s) {
   return s;
 }
 let S = load();
+// Added for Head Librarian / Librarian accounts and the enrolment list. Safe to run on new and saved data.
+function upgrade() {
+  S.categories ||= ['Textbooks', 'Fiction', 'Reference', 'Research and Thesis', 'Filipiniana'];
+  if (S.enrollment) return;
+  const end = S.school_year.end_date;
+  S.users = S.users.filter(u => u.status !== 'Pending'); // no more approvals: eligible people simply sign up again
+  S.enrollment = S.users.filter(u => ['student', 'faculty'].includes(u.role) && u.status === 'Active').map(u => ({ school_id: u.school_id, full_name: u.full_name, role: u.role, sy_end: end }));
+  S.enrollment.push({ school_id: '2026-0200', full_name: 'Juan Dela Cruz', role: 'student', sy_end: end }, { school_id: 'F-2026-020', full_name: 'Maria Santos', role: 'faculty', sy_end: end });
+  const head = S.users.find(u => u.role === 'admin');
+  if (head) Object.assign(head, { full_name: 'Head Librarian', email: 'headlibrarian@msunaawan.edu.ph', password: 'head123' });
+  S.users.push({ id: ++S.seq.user, role: 'librarian', school_id: 'LIB-01', full_name: 'Librarian', email: 'librarian@msunaawan.edu.ph', password: 'lib123', status: 'Active', created_at: stamp() });
+}
+// a student whose last enrolled school year has ended moves to the Archive by itself
+function archiveSweep() {
+  S.users.forEach(u => {
+    if (u.role !== 'student' || u.status !== 'Active') return;
+    const last = S.enrollment.filter(x => x.school_id === u.school_id).map(x => x.sy_end).sort().pop();
+    if (last && last < today()) u.status = 'Archived';
+  });
+}
+// Sample returned loans in the past week, so the "Library Uses" chart has something to show in a demo. Added once.
+function demoWeek() {
+  if (S.demo_week) return; S.demo_week = true;
+  const people = S.users.filter(u => ['student@email.com', 'faculty@institution.edu'].includes(u.email));
+  const since = schoolDate(Date.now() - 6 * 864e5);
+  // only on top of the built-in demo history, never on data without it
+  const demo = S.loans.some(l => l.status === 'Returned' && people.some(p => p.id === l.user_id));
+  if (!demo || !S.books.length || S.loans.some(l => l.borrowed_at && l.borrowed_at.slice(0, 10) >= since)) return;
+  [[6, 2], [5, 1], [4, 3], [3, 1], [2, 2], [1, 3], [0, 1]].forEach(([ago, n]) => {
+    if ([0, 6].includes(new Date(`${schoolDate(Date.now() - ago * 864e5)}T00:00:00Z`).getUTCDay())) return; // library closed on weekends
+    for (let i = 0; i < n; i++) {
+      const book = S.books[(ago + i) % S.books.length], copy = S.accessions.find(x => x.book_id === book.id);
+      const at = schoolStamp(Date.now() - ago * 864e5), day = at.slice(0, 10);
+      S.loans.push({ id: ++S.seq.loan, book_id: book.id, user_id: people[i % people.length].id, accession_no: copy?.accession_no || null, request_type: 'Room-use', status: 'Returned',
+        requested_at: at, approved_at: at, borrowed_at: at, due_date: day, due_at: schoolTime(day, '17:00'), returned_at: at });
+    }
+  });
+}
+// The demo books came with the placeholder "Author name". These names are made up: edit them in Book Management.
+function demoAuthors() {
+  const names = ['R. Santos', 'M. Dela Cruz', 'J. Reyes', 'A. Bautista', 'L. Garcia'];
+  S.books.filter(b => b.author === 'Author name').forEach(b => { b.author = `${names[b.id % names.length]} (sample)`; });
+}
+upgrade(); demoAuthors(); demoWeek(); archiveSweep();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage full or blocked */ } };
 save(); // keep the seeded or upgraded data, so example dates stay the same between visits
 export function resetDemoData() {
@@ -231,7 +275,7 @@ function makePdf(title, pages = 3) {
   const objs = []; const kids = []; let n = 4;
   objs[1] = '<< /Type /Catalog /Pages 2 0 R >>'; objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
   for (let i = 1; i <= pages; i++) {
-    const lines = ['Sample e-book content for the myLibro demo.', 'This page is generated by the app, so the reader works', 'without any file hosting. Upload a real PDF in', 'e-Book Management to replace it.'];
+    const lines = ['Sample e-book content for the myLibro demo.', 'This page is generated by the app, so the reader works', 'without any file hosting. Upload a real PDF in', 'E-Book Management to replace it.'];
     const c = `BT /F1 24 Tf 72 720 Td (${esc(title)}) Tj ET BT /F1 16 Tf 72 680 Td (Chapter ${i}) Tj ET `
       + lines.map((t, k) => `BT /F1 12 Tf 72 ${640 - k * 20} Td (${esc(t)}) Tj ET`).join(' ') + ` BT /F1 10 Tf 280 60 Td (Page ${i} of ${pages}) Tj ET`;
     objs[n] = `<< /Length ${c.length} >>\nstream\n${c}\nendstream`;
@@ -259,22 +303,38 @@ const R = [];
 const route = (method, pattern, roles, fn) => R.push({ method, roles, fn,
   keys: [...pattern.matchAll(/:(\w+)/g)].map(m => m[1]), re: new RegExp('^' + pattern.replace(/:(\w+)/g, '([^/]+)') + '$') });
 
-route('POST', '/auth/admin-login', null, ({ body }) => {
-  const u = S.users.find(x => x.role === 'admin' && (x.school_id === body.username || x.email === body.username));
-  if (!u || u.password !== (body.password || '')) E(401, 'Incorrect ID or password. Try again.');
-  return { token: String(u.id), user: pub(u) };
-});
-route('POST', '/auth/login', null, ({ body }) => {
-  const u = ['student', 'faculty'].includes(body.role) && S.users.find(x => x.role === body.role && x.email === body.email);
-  if (!u || u.password !== (body.password || '') || u.status !== 'Active') E(401, 'Wrong credentials, or the account is Pending or Deactivated.');
-  return { token: String(u.id), user: pub(u) };
-});
+/* Sessions and login rules. NOTE: this runs in the browser; a real server must enforce the same rules. */
+const SESSION_HOURS = 8, MAX_TRIES = 5, LOCK_MINUTES = 5;
+export function startSession(id) {
+  const token = crypto.randomUUID(); S.sessions ||= {}; S.sessions[token] = { id, expires: Date.now() + SESSION_HOURS * 3600000 };
+  return token;
+}
+function signIn(name, password, roles) {
+  const key = String(name || '').trim().toLowerCase(); S.tries ||= {}; S.sessions ||= {};
+  const t = S.tries[key] || { n: 0, until: 0 };
+  if (t.until > Date.now()) E(429, `Too many failed attempts. Try again in ${LOCK_MINUTES} minutes.`);
+  // staff may type their Admin ID or their email (used as the username); students and faculty use email
+  const u = S.users.find(x => x.email.toLowerCase() === key || (roles.includes('admin') && ['admin', 'librarian'].includes(x.role) && x.school_id.toLowerCase() === key));
+  if (!u || u.password !== (password || '') || u.status !== 'Active') {
+    t.n += 1; if (t.n >= MAX_TRIES) Object.assign(t, { n: 0, until: Date.now() + LOCK_MINUTES * 60000 });
+    S.tries[key] = t; save(); E(401, roles.includes('admin') ? 'Incorrect username, Admin ID or password. Try again.' : 'Incorrect email or password. Try again.');
+  }
+  delete S.tries[key];
+  if (!roles.includes(u.role)) { save(); E(403, 'Access denied. This account cannot sign in on this page.'); } // role comes from the account record
+  return { token: startSession(u.id), user: pub(u) };
+}
+route('POST', '/auth/admin-login', null, ({ body }) => signIn(body.username, body.password, ['admin', 'librarian']));
+route('POST', '/auth/login', null, ({ body }) => signIn(body.email, body.password, ['student', 'faculty']));
+route('POST', '/auth/logout', null, () => { delete S.sessions?.[localStorage.getItem('token')]; return {}; });
+
 route('POST', '/auth/signup', null, ({ body }) => {
   const { role, school_id, full_name, email, password } = body, bad = 'A field is empty, the data is invalid, or the ID already has an account.';
   if (!['student', 'faculty'].includes(role) || ![school_id, full_name, email, password].every(v => v && String(v).trim()) || !/^\S+@\S+\.\S+$/.test(email)) E(400, bad);
-  if (S.users.some(u => u.school_id === school_id || u.email === email)) E(409, bad);
-  S.users.push({ id: nid('user'), role, school_id, full_name, email, password, status: 'Pending', created_at: stamp() });
-  return { message: 'Application submitted. Your account stays Pending until the Admin approves it.' };
+  if (S.users.some(u => u.school_id === school_id || u.email.toLowerCase() === email.trim().toLowerCase())) E(409, bad);
+  const en = S.enrollment.find(x => x.role === role && x.school_id === school_id.trim() && x.full_name.toLowerCase() === full_name.trim().toLowerCase() && x.sy_end >= today());
+  if (!en) E(403, 'Your account type, ID and name do not match the list for this school year. Please ask the Head Librarian.');
+  S.users.push({ id: nid('user'), role, school_id, full_name: en.full_name, email, password, status: 'Active', created_at: stamp() });
+  return { message: 'Account created. You can sign in now.' };
 });
 
 /* profile drop-down: Edit Profile and Change Password (any signed-in role) */
@@ -283,7 +343,7 @@ route('PATCH', '/me', [], ({ user, body }) => {
   if (!full_name || !/^\S+@\S+\.\S+$/.test(email)) E(400, 'A field is empty or the email is not valid.');
   if (S.users.some(u => u.id !== user.id && u.email.toLowerCase() === email.toLowerCase())) E(409, 'This email is already used by another account.');
   user.full_name = full_name; user.email = email;
-  if (user.role === 'admin') log(user.id, 'Updated', `Own profile, U-${user.id}`);
+  if (['admin', 'librarian'].includes(user.role)) log(user.id, 'Updated', `Own profile, U-${user.id}`);
   return { message: 'Profile updated.', user: pub(user) };
 });
 route('PATCH', '/me/password', [], ({ user, body }) => {
@@ -292,23 +352,57 @@ route('PATCH', '/me/password', [], ({ user, body }) => {
   if (next.length < 6) E(400, 'The new password must have at least 6 characters.');
   if (next === user.password) E(400, 'The new password must be different from the current one.');
   user.password = next;
-  if (user.role === 'admin') log(user.id, 'Updated', `Own password, U-${user.id}`);
+  if (['admin', 'librarian'].includes(user.role)) log(user.id, 'Updated', `Own password, U-${user.id}`);
   return { message: 'Password changed. Use the new password the next time you sign in.' };
 });
 
-route('GET', '/accounts', ['admin'], () => S.users.filter(u => u.role !== 'admin').map(pub).sort((a, b) => (b.status === 'Pending') - (a.status === 'Pending') || a.id - b.id));
-route('PATCH', '/accounts/:id/status', ['admin'], ({ user, params, body }) => {
-  const u = userOf(params.id), bad = 'Invalid data. The changes were not saved.';
-  if (!['Active', 'Deactivated'].includes(body.status)) E(400, bad);
-  if (!u || u.role === 'admin') E(404, bad);
-  u.status = body.status; log(user.id, 'Updated', `Account U-${u.id}`);
-  return { message: 'Changes saved successfully.' };
+/* ---------- User Management: enrolment list, archive, librarian accounts, clearance ---------- */
+const HEAD = ['admin'], STAFF = ['admin', 'librarian'];
+const openLoans = uid => S.loans.filter(l => l.user_id === uid && l.status === 'Released').length;
+const enrolOf = u => S.enrollment.filter(x => x.school_id === u.school_id).sort((a, b) => b.sy_end.localeCompare(a.sy_end))[0];
+const person = u => ({ ...pub(u), sy_end: enrolOf(u)?.sy_end || null, unreturned: openLoans(u.id) });
+route('GET', '/accounts', HEAD, () => S.users.filter(u => ['student', 'faculty'].includes(u.role)).map(person));
+route('GET', '/enrollment', HEAD, () => [...S.enrollment].reverse().map(x => ({ ...x, registered: S.users.some(u => u.school_id === x.school_id) })));
+function enrol({ school_id, full_name, role, sy_end }) {
+  school_id = String(school_id || '').trim(); full_name = String(full_name || '').trim();
+  if (!school_id || !full_name || !['student', 'faculty'].includes(role) || !/^\d{4}-\d{2}-\d{2}$/.test(sy_end || '') || sy_end < today()) E(400, 'Give an ID, a full name, a role, and a school year end date that has not passed.');
+  const same = S.enrollment.find(x => x.school_id === school_id && x.sy_end === sy_end);
+  if (same) Object.assign(same, { full_name, role }); else S.enrollment.push({ school_id, full_name, role, sy_end });
+  const u = S.users.find(x => x.school_id === school_id && x.role === role);
+  if (u && u.status === 'Archived') u.status = 'Active'; // enrolled again: the account is enabled
+}
+route('POST', '/enrollment', HEAD, ({ user, body }) => {
+  const rows = body.rows || []; if (!rows.length) E(400, 'No records to add.');
+  rows.forEach(enrol); log(user.id, 'Added', `Enrolment list, ${rows.length} record(s)`);
+  return { message: `${rows.length} record(s) saved.` };
+});
+route('POST', '/accounts/:id/enable', HEAD, ({ user, params }) => {
+  const u = userOf(params.id); if (!u) E(404, 'Account not found.');
+  enrol({ ...u, sy_end: S.school_year.end_date }); u.status = 'Active'; log(user.id, 'Updated', `Enabled account U-${u.id}`);
+  return { message: 'Account enabled.' };
+});
+route('GET', '/librarians', HEAD, () => S.users.filter(u => u.role === 'librarian').map(pub));
+route('POST', '/librarians', HEAD, ({ user, body }) => {
+  const full_name = String(body.full_name || '').trim(), email = String(body.email || '').trim(), password = String(body.password || '');
+  if (!full_name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 6 || S.users.some(u => u.email === email)) E(400, 'Use a name, a new email, and a password of at least 6 characters.');
+  const n = nid('user'); S.users.push({ id: n, role: 'librarian', school_id: `LIB-${n}`, full_name, email, password, status: 'Active', created_at: stamp() });
+  log(user.id, 'Added', `Librarian ${full_name}`); return { message: 'Librarian added.' };
+});
+route('PATCH', '/librarians/:id', HEAD, ({ user, params, body }) => {
+  const u = userOf(params.id); if (!u || u.role !== 'librarian') E(404, 'Librarian not found.');
+  u.status = body.active ? 'Active' : 'Deactivated'; log(user.id, 'Updated', `Librarian ${u.full_name}: ${u.status}`); return { message: 'Changes saved.' };
+});
+route('GET', '/clearance', STAFF, () => S.users.filter(u => ['student', 'faculty'].includes(u.role)).map(person));
+route('PUT', '/books/:id', STAFF, ({ user, params, body }) => {
+  const b = bookOf(params.id), title = String(body.title || '').trim(), author = String(body.author || '').trim();
+  if (!b || !title || !author) E(400, 'Title and author are required.');
+  Object.assign(b, { title, author }); log(user.id, 'Edited', `Book, ${title}`); return { message: 'Book updated.' };
 });
 
 route('GET', '/books', [], () => [...S.books].sort((a, b) => a.title.localeCompare(b.title)).map(b => {
   const n = copies(b.id); return { id: b.id, title: b.title, author: b.author, lending_type: b.lending_type, copies_left: n, status: n > 0 ? 'Available' : 'Borrowed' };
 }));
-route('POST', '/books/accession', ['admin'], ({ user, body }) => {
+route('POST', '/books/accession', ['admin', 'librarian'], ({ user, body }) => {
   const { title, author, publisher, quantity, rightful_place, collection_type, lending_type } = body, q = Number(quantity);
   if (!title || !author || !collection_type || !Number.isInteger(q) || q < 1) E(400, 'Required data is missing, or the number is a duplicate.');
   const b = { id: nid('book'), title, author, publisher: publisher || null, collection_type, lending_type: lending_type || 'Loan-out', rightful_place: rightful_place || null };
@@ -349,12 +443,12 @@ route('GET', '/loans/mine', ['student', 'faculty'], ({ user }) => { sweepReminde
   id: l.id, title: titleOf(l), request_type: l.request_type, status: l.status, borrow_on: l.borrow_on || null, requested_at: l.requested_at, approved_at: l.approved_at, borrowed_at: l.borrowed_at,
   due_date: l.due_date, due_at: l.due_at, returned_at: l.returned_at, overdue: overdue(l),
   due_expected: ['Pending', 'Approved'].includes(l.status) && l.borrow_on ? dueFor(S, l).due_at || null : null })); });
-route('GET', '/loans', ['admin'], () => { sweepReminders(null); return [...S.loans].sort((a, b) => b.id - a.id).map(l => ({
+route('GET', '/loans', ['admin', 'librarian'], () => { sweepReminders(null); return [...S.loans].sort((a, b) => b.id - a.id).map(l => ({
   id: l.id, title: titleOf(l), user_id: `U-${l.user_id}`, full_name: userOf(l.user_id).full_name, role: userOf(l.user_id).role, request_type: l.request_type, status: l.status,
   borrow_on: l.borrow_on || null, requested_at: l.requested_at, approved_at: l.approved_at, borrowed_at: l.borrowed_at, due_date: l.due_date, due_at: l.due_at, returned_at: l.returned_at, overdue: overdue(l),
   // the due date the loan will get when released (on the borrow date, or now): same rule as the Release action
   due_if_released: ['Pending', 'Approved'].includes(l.status) ? dueFor(S, l) : null })); });
-route('PATCH', '/loans/:id/:act', ['admin'], ({ user, params }) => {
+route('PATCH', '/loans/:id/:act', ['admin', 'librarian'], ({ user, params }) => {
   const { id, act } = params, l = S.loans.find(x => x.id === Number(id)), bad = 'The request is no longer valid, or the book is already returned.';
   if (!l) E(409, bad);
   const t = titleOf(l); let message = 'Updated successfully.';
@@ -389,15 +483,16 @@ route('PATCH', '/loans/:id/:act', ['admin'], ({ user, params }) => {
   return { message };
 });
 
-route('GET', '/stats', ['admin'], () => ({ borrowers: S.users.filter(u => u.role !== 'admin' && u.status === 'Active').length, borrowed: S.loans.filter(l => l.status === 'Released').length }));
+route('GET', '/stats', ['admin', 'librarian'], () => ({ borrowers: S.users.filter(u => ['student', 'faculty'].includes(u.role) && u.status === 'Active').length, borrowed: S.loans.filter(l => l.status === 'Released').length,
+  books: S.accessions.filter(a => a.status !== 'Disposed').length, overdue: S.loans.filter(l => l.status === 'Released' && overdue(l)).length, pending: S.loans.filter(l => l.status === 'Pending').length }));
 route('GET', '/logs', ['admin'], () => [...S.logs].reverse().slice(0, 200).map(l => ({ admin: userOf(l.admin_id).full_name, action: l.action, record: l.record, date: l.created_at.slice(0, 10), time: l.created_at.slice(11, 19) })));
 
-route('GET', '/accessions/search', ['admin'], ({ q }) => {
+route('GET', '/accessions/search', ['admin', 'librarian'], ({ q }) => {
   const s = String(q.q || '').trim().toLowerCase(); if (!s) return [];
   return S.accessions.filter(a => a.status !== 'Disposed' && (String(a.accession_no) === s || bookOf(a.book_id).title.toLowerCase().includes(s))).slice(0, 20)
     .map(a => ({ accession_no: a.accession_no, title: bookOf(a.book_id).title, status: a.status }));
 });
-route('POST', '/disposals', ['admin'], ({ user, body }) => {
+route('POST', '/disposals', ['admin', 'librarian'], ({ user, body }) => {
   const { accession_no, reason, other_reason } = body, a = accOf(accession_no);
   if (!['Damaged', 'Lost', 'Outdated', 'Other'].includes(reason)) E(400, 'No reason selected.');
   if (reason === 'Other' && !String(other_reason || '').trim()) E(400, 'Please type the other reason.');
@@ -409,15 +504,15 @@ route('POST', '/disposals', ['admin'], ({ user, body }) => {
   log(user.id, 'Added', `Disposal reason, book ${a.accession_no}`);
   return { message: 'Disposal saved.' };
 });
-route('GET', '/disposals', ['admin'], () => [...S.disposals].reverse().map(d => ({ accession_no: d.accession_no, title: bookOf(accOf(d.accession_no).book_id).title, reason: d.reason === 'Other' ? `Other: ${d.other_reason}` : d.reason, status: 'Disposed' })));
+route('GET', '/disposals', ['admin', 'librarian'], () => [...S.disposals].reverse().map(d => ({ accession_no: d.accession_no, title: bookOf(accOf(d.accession_no).book_id).title, reason: d.reason === 'Other' ? `Other: ${d.other_reason}` : d.reason, status: 'Disposed' })));
 
-route('POST', '/inventory/check', ['admin'], ({ body }) => {
+route('POST', '/inventory/check', ['admin', 'librarian'], ({ body }) => {
   const a = accOf(body.number);
   if (!a) E(400, 'Unknown accession/log number.');
   if (a.status === 'Disposed') E(400, 'This number belongs to a disposed book.');
   return { ok: true };
 });
-route('POST', '/inventory/count', ['admin'], ({ user, body }) => {
+route('POST', '/inventory/count', ['admin', 'librarian'], ({ user, body }) => {
   const nums = [...new Set((body.numbers || []).map(Number))];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(body.count_date || '') || !nums.length || nums.some(n => !Number.isInteger(n))) E(400, 'Enter a date and at least one valid number.');
   if (nums.some(n => !accOf(n))) E(400, 'Unknown accession/log number.');
@@ -426,7 +521,7 @@ route('POST', '/inventory/count', ['admin'], ({ user, body }) => {
   return { id: c.id, message: 'Count saved.' };
 });
 // Recorded = books expected in the library (Available, Missing, or Reserved at the desk). Borrowed and Disposed books are not expected.
-route('GET', '/inventory/reconcile/:id', ['admin'], ({ params }) => {
+route('GET', '/inventory/reconcile/:id', ['admin', 'librarian'], ({ params }) => {
   const c = S.counts.find(x => x.id === Number(params.id)); if (!c) E(404, 'Count not found.');
   const expected = S.accessions.filter(a => ['Available', 'Missing', 'Reserved'].includes(a.status));
   const items = expected.filter(a => !c.items.includes(a.accession_no)).map(a => ({ accession_no: a.accession_no, title: bookOf(a.book_id).title, collection_type: bookOf(a.book_id).collection_type }));
@@ -447,7 +542,7 @@ route('GET', '/reports', ['admin'], ({ q }) => {
     const d = new Date(`${month}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - i); const k = d.toISOString().slice(0, 7);
     perMonth.push({ month: k, label: d.toLocaleString('en', { month: 'short', timeZone: 'UTC' }), n: S.loans.filter(l => ym(l.borrowed_at) === k).length });
   }
-  return { month, borrowers: S.users.filter(u => u.role !== 'admin' && u.status === 'Active').length, borrowed: S.loans.filter(l => l.status === 'Released').length,
+  return { month, borrowers: S.users.filter(u => ['student', 'faculty'].includes(u.role) && u.status === 'Active').length, borrowed: S.loans.filter(l => l.status === 'Released').length,
     topBorrower: pick(done.filter(l => l.request_type === 'Loan-out'), l => userOf(l.user_id).full_name),
     topUser: pick(S.loans.filter(l => ym(l.requested_at) === month), l => userOf(l.user_id).full_name),
     mostBorrowed: usage[0]?.title || null,
@@ -455,20 +550,27 @@ route('GET', '/reports', ['admin'], ({ q }) => {
     usage, perFaculty, perMonth };
 });
 
-const meta = e => ({ id: e.id, title: e.title, author: e.author, uploaded_at: e.uploaded_at });
+const meta = e => ({ id: e.id, title: e.title, author: e.author, uploaded_at: e.uploaded_at,
+  category: e.category || (e.sample === 'guide' ? 'Reference' : 'Textbooks'), description: e.description || '', access: e.access || 'all' });
+const canRead = (e, u) => !e.access || e.access === 'all' || e.access === u.role;
+const extra = body => ({ description: String(body.get('description') || '').trim(), access: ['student', 'faculty'].includes(body.get('access')) ? body.get('access') : 'all' });
+route('GET', '/ebooks/categories', [], () => S.categories);
+route('POST', '/ebooks/categories', ['admin'], ({ body }) => { const n = String(body.name || '').trim(); if (!n || S.categories.includes(n)) E(400, 'Give a new category name.'); S.categories.push(n); return { message: 'Category added.' }; });
+route('DELETE', '/ebooks/categories/:name', ['admin'], ({ params }) => { if (S.ebooks.some(e => meta(e).category === params.name)) E(400, 'Move its e-books to another category first.'); S.categories = S.categories.filter(c => c !== params.name); return { message: 'Category removed.' }; });
+route('GET', '/ebooks/activity', ['admin'], () => S.reads.map(r => ({ name: userOf(r.user_id)?.full_name, title: r.title, opens: r.opens || 1, page: r.last_page, last: r.last_opened_at })).sort((a, b) => b.last.localeCompare(a.last)));
 const badFile = 'Wrong file, upload error, or invalid data.';
-route('GET', '/ebooks', ['admin'], () => [...S.ebooks].sort((a, b) => a.title.localeCompare(b.title)).map(meta));
+route('GET', '/ebooks', ['admin', 'librarian'], () => [...S.ebooks].sort((a, b) => a.title.localeCompare(b.title)).map(meta));
 route('POST', '/ebooks', ['admin'], async ({ user, body }) => {
   const title = String(body.get('title') || '').trim(), author = String(body.get('author') || '').trim(), file = body.get('file');
   if (!file || file.type !== 'application/pdf' || file.size > 25 * 1024 * 1024 || !title || !author) E(400, badFile);
-  const e = { id: nid('ebook'), title, author, uploaded_at: stamp(), seed: false };
+  const e = { id: nid('ebook'), title, author, category: String(body.get('category') || 'Textbooks'), ...extra(body), uploaded_at: stamp(), seed: false };
   S.ebooks.push(e); await keepFile(e.id, file); log(user.id, 'Added', `e-Book, ${title}`);
   return { message: 'e-Book saved.' };
 });
 route('PUT', '/ebooks/:id', ['admin'], async ({ user, params, body }) => {
   const e = S.ebooks.find(x => x.id === Number(params.id)), title = String(body.get('title') || '').trim(), author = String(body.get('author') || '').trim(), file = body.get('file');
   if (!e || !title || !author || (file && (file.type !== 'application/pdf' || file.size > 25 * 1024 * 1024))) E(400, badFile);
-  Object.assign(e, { title, author }); if (file) { e.seed = false; e.sample = null; await keepFile(e.id, file); }
+  Object.assign(e, { title, author }, extra(body)); if (body.get('category')) e.category = String(body.get('category')); if (file) { e.seed = false; e.sample = null; await keepFile(e.id, file); }
   log(user.id, 'Edited', `e-Book, ${title}`);
   return { message: 'e-Book updated.' };
 });
@@ -482,10 +584,10 @@ route('DELETE', '/ebooks/:id', ['admin'], ({ user, params }) => {
 /* ---------- e-Book reader (Students and Faculty): catalog, opening, progress, own reading history ---------- */
 const readOf = (uid, eid) => S.reads.find(r => r.user_id === uid && r.ebook_id === eid);
 const readOut = r => r && ({ last_page: r.last_page, total_pages: r.total_pages, status: r.status, first_opened_at: r.first_opened_at, last_opened_at: r.last_opened_at });
-route('GET', '/ebooks/library', ['student', 'faculty'], ({ user }) => [...S.ebooks].sort((a, b) => a.title.localeCompare(b.title))
+route('GET', '/ebooks/library', ['student', 'faculty'], ({ user }) => [...S.ebooks].filter(e => canRead(e, user)).sort((a, b) => a.title.localeCompare(b.title))
   .map(e => ({ ...meta(e), progress: readOut(readOf(user.id, e.id)) || null })));
 route('POST', '/ebooks/:id/open', ['student', 'faculty'], ({ user, params }) => {
-  const e = S.ebooks.find(x => x.id === Number(params.id)); if (!e) E(404, 'This e-book is not available.');
+  const e = S.ebooks.find(x => x.id === Number(params.id)); if (!e || !canRead(e, user)) E(404, 'This e-book is not available.');
   let r = readOf(user.id, e.id);
   if (r) Object.assign(r, { last_opened_at: stamp(), opens: (r.opens || 1) + 1, title: e.title, author: e.author });
   else S.reads.push(r = { id: nid('read'), user_id: user.id, ebook_id: e.id, title: e.title, author: e.author, first_opened_at: stamp(), last_opened_at: stamp(), last_page: 1, total_pages: null, status: 'Reading', opens: 1 });
@@ -505,16 +607,16 @@ route('GET', '/ebooks/history/mine', ['student', 'faculty'], ({ user }) => S.rea
 
 /* ---------- notifications (Students and Faculty see only their own) ---------- */
 const noteOut = n => ({ id: n.id, type: n.type, title: n.title, message: n.message, created_at: n.created_at, read: !!n.read_at, loan_id: n.loan_id });
-route('GET', '/notifications/mine', ['admin', 'student', 'faculty'], ({ user }) => {
+route('GET', '/notifications/mine', ['admin', 'librarian', 'student', 'faculty'], ({ user }) => {
   sweepReminders(user.id);
   const mine = S.notifications.filter(n => n.user_id === user.id).sort((a, b) => b.id - a.id);
   return { unread: mine.filter(n => !n.read_at).length, items: mine.map(noteOut) };
 });
-route('PATCH', '/notifications/read-all', ['admin', 'student', 'faculty'], ({ user }) => {
+route('PATCH', '/notifications/read-all', ['admin', 'librarian', 'student', 'faculty'], ({ user }) => {
   S.notifications.filter(n => n.user_id === user.id && !n.read_at).forEach(n => { n.read_at = stamp(); });
   return { message: 'All notifications marked as read.' };
 });
-route('PATCH', '/notifications/:id/read', ['admin', 'student', 'faculty'], ({ user, params }) => {
+route('PATCH', '/notifications/:id/read', ['admin', 'librarian', 'student', 'faculty'], ({ user, params }) => {
   const n = S.notifications.find(x => x.id === Number(params.id) && x.user_id === user.id); if (!n) E(404, 'Notification not found.');
   n.read_at ||= stamp(); return { message: 'Marked as read.' };
 });
@@ -569,10 +671,16 @@ route('DELETE', '/calendar/:id', ['admin'], ({ user, params }) => {
 });
 
 /* ---------- public API (same signatures the pages already use) ---------- */
-const sessionUser = () => userOf(localStorage.getItem('token'));
+const sessionUser = () => {
+  const x = S.sessions?.[localStorage.getItem('token')];
+  return x && x.expires > Date.now() ? userOf(x.id) : null;
+};
+// the signed-in account, read from the trusted record (not from anything the page stored about the role)
+export const currentUser = () => { archiveSweep(); const u = sessionUser(); return u && u.status === 'Active' ? pub(u) : null; };
 export async function api(path, { method = 'GET', body } = {}) {
   await new Promise(r => setTimeout(r, 120)); // small delay so loading states are visible, like a real API
   const [p, qs] = path.split('?'), q = Object.fromEntries(new URLSearchParams(qs || ''));
+  archiveSweep();
   for (const r of R) {
     if (r.method !== method) continue;
     const m = r.re.exec(p); if (!m) continue;
@@ -591,9 +699,9 @@ export async function api(path, { method = 'GET', body } = {}) {
 export async function apiBlob(path) {
   await new Promise(r => setTimeout(r, 120));
   const user = sessionUser();
-  if (!user || user.status !== 'Active' || !['admin', 'student', 'faculty'].includes(user.role)) E(401, 'Sign in with an active MSU at Naawan-IDS account to read e-books.');
+  if (!user || user.status !== 'Active' || !['admin', 'librarian', 'student', 'faculty'].includes(user.role)) E(401, 'Sign in with an active MSU at Naawan-IDS account to read e-books.');
   const m = /^\/ebooks\/(\d+)\/file$/.exec(path); const e = m && S.ebooks.find(x => x.id === Number(m[1]));
-  if (!e) E(404, 'Could not open the e-book.');
+  if (!e || (['student', 'faculty'].includes(user.role) && !canRead(e, user))) E(404, 'Could not open the e-book.');
   if (e.sample && SAMPLES[e.sample]) return buildSamplePdf(e.sample); // built-in sample e-book
   if (e.seed) return makePdf(e.title, 6);
   if (fileCache.has(e.id)) return fileCache.get(e.id);

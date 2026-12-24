@@ -22,19 +22,19 @@ function Sidebar({ links, mini, mobileOpen, onClose }) {
   useEffect(() => { if (mobileOpen) first.current?.focus(); }, [mobileOpen]);
   return (
     <aside id="sidebar" aria-label="Main navigation"
-      className={`fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col bg-brand text-white shadow-xl transition-[transform,width,visibility] duration-200 dark:bg-brand-dark
-        md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 md:shadow-none ${mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full md:visible'} ${mini ? 'md:w-[76px]' : 'md:w-[260px]'}`}>
+      className={`fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col bg-brand text-brand-on shadow-xl transition-[transform,width,visibility] duration-200 dark:bg-brand-dark dark:text-white
+        md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 md:shadow-none ${mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full md:visible'} ${mini ? 'md:w-[76px]' : 'md:w-[280px]'}`}>
       <div className={`flex items-center gap-2.5 p-3 pb-4 font-semibold leading-tight ${mini ? 'md:justify-center' : ''}`}>
         <img src="/msun-ids-logo.jpg" alt="MSUN-IDS logo" className="h-11 w-11 shrink-0 rounded-full bg-white" />
         <span className={mini ? 'md:sr-only' : ''}>MSU-Naawan<br />IDS</span>
-        <button className="btn-icon ml-auto text-white hover:bg-white/10 md:hidden" aria-label="Close menu" onClick={onClose}><Icon name="x" /></button>
+        <button className="btn-icon ml-auto text-brand-on hover:bg-white/40 dark:text-white md:hidden" aria-label="Close menu" onClick={onClose}><Icon name="x" /></button>
       </div>
       <nav className="flex-1 overflow-y-auto px-3">
         {links.map(([to, label, icon], i) => (
           <NavLink key={to} to={to} end={i === 0} ref={i === 0 ? first : undefined} title={mini ? label : undefined}
-            className={({ isActive }) => `mb-1 flex items-center gap-3 rounded-lg border-l-4 py-2.5 focus-visible:outline focus-visible:outline-4 focus-visible:outline-accent
-              ${mini ? 'md:justify-center md:px-0 px-3' : 'px-3'} ${isActive ? 'border-accent bg-white font-bold text-brand dark:bg-white/15 dark:text-white' : 'border-transparent hover:bg-white/10'}`}>
-            <Icon name={icon} /><span className={`truncate ${mini ? 'md:sr-only' : ''}`}>{label}</span>
+            className={({ isActive }) => `mb-1 flex items-center gap-3 rounded-lg border-l-4 py-2.5 focus-visible:outline focus-visible:outline-4 focus-visible:outline-brand-on dark:focus-visible:outline-accent
+              ${mini ? 'md:justify-center md:px-0 px-3' : 'px-3'} ${isActive ? 'border-accent bg-white font-bold text-brand-ink dark:bg-white/15 dark:text-white' : 'border-transparent hover:bg-white/50 dark:hover:bg-white/10'}`}>
+            <Icon name={icon} /><span className={`whitespace-nowrap text-[15px] ${mini ? 'md:sr-only' : ''}`}>{label}</span>
           </NavLink>))}
       </nav>
     </aside>);
@@ -152,7 +152,7 @@ export default function Shell({ user, links, base, onOut, theme, setTheme, child
         <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b bg-surface/95 px-3 py-2 backdrop-blur md:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" className="btn-icon" onClick={toggle} aria-label={toggleLabel} title={toggleLabel} aria-expanded={expanded} aria-controls="sidebar"><Icon name="panel" /></button>
-            <b className="text-brand-ink">myLibro</b><span className="hidden truncate text-stone-600 sm:inline">· {user.role === 'admin' ? 'Admin portal' : `${roleLabel(user.role)} portal`}</span>
+            <b className="text-brand-ink">myLibro</b><span className="hidden truncate text-stone-600 sm:inline">· {user.role === 'admin' ? 'Head Librarian portal' : `${roleLabel(user.role)} portal`}</span>
           </div>
           <div className="flex items-center gap-1">
             <NotificationBell base={base} />

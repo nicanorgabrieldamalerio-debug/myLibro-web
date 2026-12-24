@@ -13,11 +13,12 @@ The mock API lives in `src/mock/mockApi.js`; data is saved in the browser's loca
 ## Roles and demo accounts
 | Role | Login page | Login | Password |
 |---|---|---|---|
-| Admin | `/admin/login` | `admin01` | `admin123` |
-| Student | `/login` | `student@email.com` | `demo123` |
-| Faculty | `/faculty/login` | `faculty@institution.edu` | `demo123` |
+| Head Librarian | `/admin` | `admin01` | `head123` |
+| Librarian | `/admin` | `LIB-01` | `lib123` |
+| Student | `/User` | `student@email.com` | `demo123` |
+| Faculty | `/Users` | `faculty@institution.edu` | `demo123` |
 
-Other sample records: a **Pending** student (`pending@email.com`) and a **Deactivated** faculty account to demonstrate Account Approvals,
+faculty account to demonstrate Account Management,
 pending borrow requests, an approved request waiting for release (Earth Science, Room-use), an overdue book (Gen. Physics IV), returned books,
 and sample School Calendar holidays (Bonifacio Day, Immaculate Conception, Christmas Day, Rizal Day, New Year's Day).
 
@@ -43,8 +44,8 @@ To restore the original sample data, clear this site's data in the browser (F12 
 ## SRS traceability (Table 33: Required user interface screens)
 | Screen | User | Route | SRS requirements |
 |---|---|---|---|
-| Admin Login | Admin | `/admin/login` | FR-AUTH-001 |
-| Student/Faculty Login and Sign-Up | Student, Faculty | `/login`, `/signup`, `/faculty/login`, `/faculty/signup` | FR-AUTH-002, 003, 006 |
+| Admin Login | Admin | `/admin-login` | FR-AUTH-001 |
+| Student/Faculty Login and Sign-Up | Student, Faculty | `/login`, `/register` | FR-AUTH-002, 003, 006 |
 | Admin Dashboard | Admin | `/admin` | FR-DASH-001, FR-REP-001, 002 |
 | Student/Faculty Dashboard | Student, Faculty | `/app` | FR-DASH-002 |
 | Account verification and management | Admin | `/admin/accounts` | FR-AUTH-005, FR-USER-001 |
@@ -86,8 +87,7 @@ To restore the original sample data, clear this site's data in the browser (F12 
 
 ## E-books
 - Students and Faculty open **E-Book** in the sidebar, search by title or author under **Available e-books**, and select a title: it opens in the reader beside the list.
-- The same page shows **Reading history**, **Pending requests**, and **Borrowed and unreturned books** with tabs: Pending, Approved, Borrowed,
-  Overdue (up to 7 days past due), Unreturned (more than 7 days past due) and Returned. Tap a row for its dates.
+- The page has search, category filters, Continue reading, book cards with My Shelf, and **Reading history**. Borrowing records are in **Clearance and History**.
 - The reader (PDF.js) draws each page as an image: Previous/Next (or arrow keys), page number, zoom. There is **no download or print button**,
   no selectable text, right-click and Ctrl+P / Ctrl+S are blocked, and a faint name/ID watermark is drawn on each page. A browser cannot block screenshots.
 - The last page read is saved; **My Reading History** lists title, author, first opened, last activity, last page, and Reading/Completed (Completed = reached the last page).
@@ -165,3 +165,11 @@ Dockerfile · nginx.conf · docker-compose.yml · .dockerignore · vercel.json
 | Princess Beth Mendez | Project Manager |
 | Nicanor Gabriel Damalerio | Developer |
 | Jonathan Geronimo Jr. | System Analyst |
+## Login pages and role areas
+
+| Page | Who | Lands on |
+|---|---|---|
+| /login | Student, Faculty | /student/dashboard, /faculty/dashboard |
+| /admin-login | Head Librarian, Librarian | /admin/dashboard, /librarian/dashboard |
+
+Authentication still runs in the browser (mock API). A real server must enforce these rules before production use.

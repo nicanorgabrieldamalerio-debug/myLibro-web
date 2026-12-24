@@ -34,7 +34,7 @@ function Sidebar({ links, mini, mobileOpen, onClose }) {
           <NavLink key={to} to={to} end={i === 0} ref={i === 0 ? first : undefined} title={mini ? label : undefined}
             className={({ isActive }) => `mb-1 flex items-center gap-3 rounded-lg border-l-4 py-2.5 focus-visible:outline focus-visible:outline-4 focus-visible:outline-brand-on dark:focus-visible:outline-accent
               ${mini ? 'md:justify-center md:px-0 px-3' : 'px-3'} ${isActive ? 'border-accent bg-white font-bold text-brand-ink dark:bg-white/15 dark:text-white' : 'border-transparent hover:bg-white/50 dark:hover:bg-white/10'}`}>
-            <Icon name={icon} /><span className={`leading-tight ${mini ? 'md:sr-only' : ''}`}>{label}</span>
+            <Icon name={icon} /><span className={`truncate ${mini ? 'md:sr-only' : ''}`}>{label}</span>
           </NavLink>))}
       </nav>
     </aside>);

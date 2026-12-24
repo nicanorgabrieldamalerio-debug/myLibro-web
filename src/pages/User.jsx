@@ -157,7 +157,7 @@ export function UserDashboard({ user }) {
       <StatCard label="Pending requests" value={n(pending.length)} sub="Waiting for approval or pick-up" />
       <StatCard label="Clearance" value={n(open.length ? 'Not cleared' : 'Cleared')} sub={open.length ? 'Return all books first' : 'No unreturned books'} />
     </div>
-    <div className="my-4"><Link to={`${myBase()}/catalog`} className="btn-p gap-2"><Icon name="bookOpen" size={18} />Borrow a book</Link></div>
+    <div className="my-4"><Link to="/app/catalog" className="btn-p gap-2"><Icon name="bookOpen" size={18} />Borrow a book</Link></div>
 
     {/* one column, in this order: My Information → My Unreturned Books → Books → My Borrowing History */}
     <div className="space-y-6">

@@ -460,7 +460,7 @@ route('PATCH', '/loans/:id/:act', ['admin', 'librarian'], ({ user, params }) => 
   return { message };
 });
 
-route('GET', '/stats', ['admin', 'librarian'], () => ({ borrowers: S.users.filter(u => ['student', 'faculty'].includes(u.role) && u.status === 'Active').length, borrowed: S.loans.filter(l => l.status === 'Released').length,
+route('GET', '/stats', ['admin'], () => ({ borrowers: S.users.filter(u => u.role !== 'admin' && u.status === 'Active').length, borrowed: S.loans.filter(l => l.status === 'Released').length,
   books: S.accessions.filter(a => a.status !== 'Disposed').length, overdue: S.loans.filter(l => l.status === 'Released' && overdue(l)).length, pending: S.loans.filter(l => l.status === 'Pending').length }));
 route('GET', '/logs', ['admin'], () => [...S.logs].reverse().slice(0, 200).map(l => ({ admin: userOf(l.admin_id).full_name, action: l.action, record: l.record, date: l.created_at.slice(0, 10), time: l.created_at.slice(11, 19) })));
 
@@ -528,26 +528,20 @@ route('GET', '/reports', ['admin'], ({ q }) => {
 });
 
 const meta = e => ({ id: e.id, title: e.title, author: e.author, uploaded_at: e.uploaded_at,
-  category: e.category || (e.sample === 'guide' ? 'Reference' : 'Textbooks'), description: e.description || '', access: e.access || 'all' });
-const canRead = (e, u) => !e.access || e.access === 'all' || e.access === u.role;
-const extra = body => ({ description: String(body.get('description') || '').trim(), access: ['student', 'faculty'].includes(body.get('access')) ? body.get('access') : 'all' });
-route('GET', '/ebooks/categories', [], () => S.categories);
-route('POST', '/ebooks/categories', ['admin'], ({ body }) => { const n = String(body.name || '').trim(); if (!n || S.categories.includes(n)) E(400, 'Give a new category name.'); S.categories.push(n); return { message: 'Category added.' }; });
-route('DELETE', '/ebooks/categories/:name', ['admin'], ({ params }) => { if (S.ebooks.some(e => meta(e).category === params.name)) E(400, 'Move its e-books to another category first.'); S.categories = S.categories.filter(c => c !== params.name); return { message: 'Category removed.' }; });
-route('GET', '/ebooks/activity', ['admin'], () => S.reads.map(r => ({ name: userOf(r.user_id)?.full_name, title: r.title, opens: r.opens || 1, page: r.last_page, last: r.last_opened_at })).sort((a, b) => b.last.localeCompare(a.last)));
+  category: e.category || (e.sample === 'guide' ? 'Reference' : 'Textbooks') });
 const badFile = 'Wrong file, upload error, or invalid data.';
 route('GET', '/ebooks', ['admin', 'librarian'], () => [...S.ebooks].sort((a, b) => a.title.localeCompare(b.title)).map(meta));
 route('POST', '/ebooks', ['admin'], async ({ user, body }) => {
   const title = String(body.get('title') || '').trim(), author = String(body.get('author') || '').trim(), file = body.get('file');
   if (!file || file.type !== 'application/pdf' || file.size > 25 * 1024 * 1024 || !title || !author) E(400, badFile);
-  const e = { id: nid('ebook'), title, author, category: String(body.get('category') || 'Textbooks'), ...extra(body), uploaded_at: stamp(), seed: false };
+  const e = { id: nid('ebook'), title, author, category: String(body.get('category') || 'Textbooks'), uploaded_at: stamp(), seed: false };
   S.ebooks.push(e); await keepFile(e.id, file); log(user.id, 'Added', `e-Book, ${title}`);
   return { message: 'e-Book saved.' };
 });
 route('PUT', '/ebooks/:id', ['admin'], async ({ user, params, body }) => {
   const e = S.ebooks.find(x => x.id === Number(params.id)), title = String(body.get('title') || '').trim(), author = String(body.get('author') || '').trim(), file = body.get('file');
   if (!e || !title || !author || (file && (file.type !== 'application/pdf' || file.size > 25 * 1024 * 1024))) E(400, badFile);
-  Object.assign(e, { title, author }, extra(body)); if (body.get('category')) e.category = String(body.get('category')); if (file) { e.seed = false; e.sample = null; await keepFile(e.id, file); }
+  Object.assign(e, { title, author }); if (body.get('category')) e.category = String(body.get('category')); if (file) { e.seed = false; e.sample = null; await keepFile(e.id, file); }
   log(user.id, 'Edited', `e-Book, ${title}`);
   return { message: 'e-Book updated.' };
 });

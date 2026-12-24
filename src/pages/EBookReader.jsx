@@ -5,6 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom';
 import { api, useLoad } from '../api.js';
 import { Alert, Badge, Banner } from '../ui.jsx';
+import { EBOOK_CATEGORIES } from '../lib/categories.js';
 import { fmtShort } from '../lib/dueDate.js';
 import Icon from '../icons.jsx';
 
@@ -50,7 +51,7 @@ function Reader({ id, user, onSaved }) {
 /* ---------- the page ---------- */
 export function EBookPage({ user }) {
   const { id } = useParams();
-  const lib = useLoad('/ebooks/library'), hist = useLoad('/ebooks/history/mine'), cats = useLoad('/ebooks/categories');
+  const lib = useLoad('/ebooks/library'), hist = useLoad('/ebooks/history/mine');
   const [q, setQ] = useState(''), [cat, setCat] = useState('All'), readerRef = useRef(null);
   const shelfKey = `shelf:${user.id}`; // My Shelf is remembered in this browser, per user
   const [shelf, setShelf] = useState(() => { try { return JSON.parse(localStorage.getItem(shelfKey)) || []; } catch { return []; } });
@@ -73,11 +74,11 @@ export function EBookPage({ user }) {
     </Banner>
     <Alert>{lib.err || hist.err}</Alert>
 
-    <div className="mb-4 flex flex-wrap gap-2">{['All', ...(cats.data || []), 'My Shelf'].map(c =>
+    <div className="mb-4 flex flex-wrap gap-2">{['All', ...EBOOK_CATEGORIES, 'My Shelf'].map(c =>
       <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}
         className={`rounded-full border border-brand-ink px-3.5 py-1.5 text-sm ${cat === c ? 'bg-[#8B1253] font-bold text-white' : 'bg-surface text-brand-ink'}`}>{c}</button>)}</div>
 
-    {last && <Link to={`${myBase()}/ebooks/${last.ebook_id}`} className="mb-4 block rounded-lg border-l-[6px] border-accent bg-surface px-4 py-3 text-sm shadow-sm">
+    {last && <Link to={`/app/ebooks/${last.ebook_id}`} className="mb-4 block rounded-lg border-l-[6px] border-accent bg-surface px-4 py-3 text-sm shadow-sm">
       <b>Continue reading:</b> {last.title} · Page {last.last_page}</Link>}
 
     {id && <div ref={readerRef} className="mb-4 scroll-mt-20"><Box title="Reader" icon="bookOpen"><Reader id={id} user={user} onSaved={refresh} /></Box></div>}
@@ -90,7 +91,7 @@ export function EBookPage({ user }) {
           <div aria-hidden="true" className={`grid h-36 place-items-center rounded-r-xl border-l-8 border-[#4A0E2A] px-3 text-center font-serif font-bold text-[#2b0f1c] ${COVERS[b.id % COVERS.length]}`}>{b.title}</div>
           <h3 className="mt-2 text-sm font-bold">{b.title}</h3>
           <p className="mb-2 text-xs text-stone-600">{b.author} · {b.category}</p>
-          <Link to={`${myBase()}/ebooks/${b.id}`} className="btn-p mt-auto min-h-[36px] w-full text-sm">Read</Link>
+          <Link to={`/app/ebooks/${b.id}`} className="btn-p mt-auto min-h-[36px] w-full text-sm">Read</Link>
           <button type="button" aria-pressed={shelf.includes(b.id)} onClick={() => toggle(b.id)} className="mt-1 min-h-[34px] text-sm text-brand-ink">{shelf.includes(b.id) ? '✓ Saved to My Shelf' : 'Save to My Shelf'}</button>
         </li>)}</ul>}
 

@@ -30,24 +30,19 @@ export function HeadDashboard() {
       <StatCard label="Issued Books" value={S.borrowed ?? '…'} /><StatCard label="Overdue Books" value={S.overdue ?? '…'} alert={S.overdue > 0} />
     </div>
     <div className="grid items-start gap-4 xl:grid-cols-3">
-      {/* two independent columns, so a tall card on one side leaves no gap on the other */}
-      <div className="min-w-0 space-y-4 xl:col-span-2">
-      <Card title="Library Uses (last 7 days)">
+      <Card title="Library Uses (last 7 days)" className="xl:col-span-2">
         <p className="text-xs text-stone-600">Light: members who borrowed. Dark: books issued.{week.every(w => !w.issues) && " No books were issued in the last 7 days."}</p>
         <div className="mt-2 flex h-36 items-end gap-2">{week.map(w => <div key={w.name} className="flex h-full flex-1 flex-col justify-end text-center text-xs">
           <div className="flex flex-1 items-end justify-center gap-1" title={`${w.members} members, ${w.issues} issues`}>
             <div className="w-3 rounded-t bg-brand" style={{ height: `${(w.members / max) * 100}%` }} /><div className="w-3 rounded-t bg-brand-ink" style={{ height: `${(w.issues / max) * 100}%` }} /></div>
           <span>{w.name}</span><span className="sr-only">{w.members} members, {w.issues} issues</span></div>)}</div>
       </Card>
-      <Card title="Library Activity">
+      <Card title="Issued Books">{count(L, l => l.title).slice(0, 3).map(([t, n]) => <p key={t} className="border-t border-stone-200 py-2 text-sm"><b className="block">{t}</b>{author[t]} · Issues: {n}</p>)}</Card>
+      <Card title="Library Activity" className="xl:col-span-2">
         <Table loading={!loans.data} head={['Book', 'Member', 'Issued', 'Due', 'Returned', 'Status']} empty="No activity yet."
           rows={[...L].sort((a, b) => b.borrowed_at.localeCompare(a.borrowed_at)).slice(0, 6).map(l => [l.title, l.full_name, day(l.borrowed_at), day(l.due_at), day(l.returned_at), <Badge s={l.overdue && l.status === 'Released' ? 'Overdue' : l.status === 'Released' ? 'Borrowed' : l.status} />])} />
       </Card>
-      </div>
-      <div className="min-w-0 space-y-4">
-      <Card title="Issued Books">{count(L, l => l.title).slice(0, 5).map(([t, n]) => <p key={t} className="border-t border-stone-200 py-2 text-sm"><b className="block">{t}</b>{author[t]} · Issues: {n}</p>)}</Card>
-      <Card title="Top Author">{count(L, l => author[l.title] || 'Unknown').slice(0, 5).map(([a, n]) => <p key={a} className="border-t border-stone-200 py-2 text-sm"><b className="block">{a}</b>{n} issues</p>)}</Card>
-      </div>
+      <Card title="Top Author">{count(L, l => author[l.title] || 'Unknown').slice(0, 3).map(([a, n]) => <p key={a} className="border-t border-stone-200 py-2 text-sm"><b className="block">{a}</b>{n} issues</p>)}</Card>
     </div>
   </>;
 }

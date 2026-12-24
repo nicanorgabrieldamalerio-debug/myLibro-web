@@ -190,30 +190,7 @@ function archiveSweep() {
     if (last && last < today()) u.status = 'Archived';
   });
 }
-// Sample returned loans in the past week, so the "Library Uses" chart has something to show in a demo. Added once.
-function demoWeek() {
-  if (S.demo_week) return; S.demo_week = true;
-  const people = S.users.filter(u => ['student@email.com', 'faculty@institution.edu'].includes(u.email));
-  const since = schoolDate(Date.now() - 6 * 864e5);
-  // only on top of the built-in demo history, never on data without it
-  const demo = S.loans.some(l => l.status === 'Returned' && people.some(p => p.id === l.user_id));
-  if (!demo || !S.books.length || S.loans.some(l => l.borrowed_at && l.borrowed_at.slice(0, 10) >= since)) return;
-  [[6, 2], [5, 1], [4, 3], [3, 1], [2, 2], [1, 3], [0, 1]].forEach(([ago, n]) => {
-    if ([0, 6].includes(new Date(`${schoolDate(Date.now() - ago * 864e5)}T00:00:00Z`).getUTCDay())) return; // library closed on weekends
-    for (let i = 0; i < n; i++) {
-      const book = S.books[(ago + i) % S.books.length], copy = S.accessions.find(x => x.book_id === book.id);
-      const at = schoolStamp(Date.now() - ago * 864e5), day = at.slice(0, 10);
-      S.loans.push({ id: ++S.seq.loan, book_id: book.id, user_id: people[i % people.length].id, accession_no: copy?.accession_no || null, request_type: 'Room-use', status: 'Returned',
-        requested_at: at, approved_at: at, borrowed_at: at, due_date: day, due_at: schoolTime(day, '17:00'), returned_at: at });
-    }
-  });
-}
-// The demo books came with the placeholder "Author name". These names are made up: edit them in Book Management.
-function demoAuthors() {
-  const names = ['R. Santos', 'M. Dela Cruz', 'J. Reyes', 'A. Bautista', 'L. Garcia'];
-  S.books.filter(b => b.author === 'Author name').forEach(b => { b.author = `${names[b.id % names.length]} (sample)`; });
-}
-upgrade(); demoAuthors(); demoWeek(); archiveSweep();
+upgrade(); archiveSweep();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage full or blocked */ } };
 save(); // keep the seeded or upgraded data, so example dates stay the same between visits
 export function resetDemoData() {

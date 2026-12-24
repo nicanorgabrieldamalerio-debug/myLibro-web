@@ -19,7 +19,7 @@ export const Field = ({ label, hint, ...p }) => <label className="mt-3 block tex
 
 /* initials avatar used in the header and profile pages */
 export const initials = name => (name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-export const roleLabel = role => ({ admin: 'Admin', student: 'Student', faculty: 'Faculty' }[role] || role);
+export const roleLabel = role => ({ admin: 'Head Librarian', librarian: 'Librarian', student: 'Student', faculty: 'Faculty' }[role] || role);
 export const Avatar = ({ user, size = 'md', online }) => (
   <span aria-hidden="true" className={`relative grid shrink-0 place-items-center rounded-full bg-brand font-bold text-brand-on ring-2 ring-accent/70 ${size === 'lg' ? 'h-16 w-16 text-xl' : size === 'sm' ? 'h-9 w-9 text-sm' : 'h-11 w-11'}`}>
     {initials(user.full_name)}{online && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-surface bg-green-500" />}</span>);

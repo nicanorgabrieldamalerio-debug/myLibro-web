@@ -1,3 +1,4 @@
+import { myBase } from '../lib/routes.js';
 import { useState } from 'react';
 import { api, useLoad } from '../api.js';
 import { Alert, Badge, Table, Field, Banner, StatCard } from '../ui.jsx';
@@ -22,7 +23,7 @@ export function Dashboard() {
   const max = Math.max(1, ...months.map(m => m.count));
 
   return <>
-    <Banner title="Dashboard" sub="Library overview for the school librarian" />
+    <Banner title="Dashboard" sub="Library overview for the librarian" />
     <Alert>{stats.err || loans.err}</Alert>
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
       <StatCard label="Total Books" value={n('books')} />
@@ -32,9 +33,9 @@ export function Dashboard() {
       <StatCard label="Pending Requests" value={n('pending')} />
     </div>
     <div className="my-4 flex flex-wrap gap-2">
-      <Link to="/admin/accession" className="btn-p">Add Book</Link>
-      <Link to="/admin/circulation" className="btn-p">Record Borrowing</Link>
-      <Link to="/admin/circulation" className="btn-p">Record Return</Link>
+      <Link to={`${myBase()}/books`} className="btn-p">Add Book</Link>
+      <Link to={`${myBase()}/borrowing`} className="btn-p">Record Borrowing</Link>
+      <Link to={`${myBase()}/borrowing`} className="btn-p">Record Return</Link>
     </div>
     <div className="grid items-start gap-4 xl:grid-cols-5">
       <section className="min-w-0 rounded-2xl bg-surface p-4 shadow-sm xl:col-span-3">
@@ -58,13 +59,6 @@ export function Dashboard() {
     </div>
   </>;
 }
-export function Accounts() {
-  const { data, reload } = useLoad('/accounts'); const [m, act] = useAct(reload);
-  return <><h1 className="mb-3 text-2xl font-bold">Account Management</h1><Msg m={m} />
-    <Table loading={!data} head={['User ID', 'Name', 'Role', 'Email', 'Status', 'Actions']} rows={(data || []).map(u => [`U-${u.id}`, u.full_name, u.role, u.email, <Badge s={u.status} />,
-      u.status === 'Active' ? <button className="btn-t btn-sm" onClick={() => confirm('Deactivate this account?') && act(`/accounts/${u.id}/status`, 'PATCH', { status: 'Deactivated' })}>Deactivate</button>
-        : <button className="btn-s btn-sm" onClick={() => act(`/accounts/${u.id}/status`, 'PATCH', { status: 'Active' })}>{u.status === 'Pending' ? 'Approve' : 'Activate'}</button>])} /></>;
-}
 export function Accession() {
   const blank = { title: '', author: '', publisher: '', quantity: '', rightful_place: '', collection_type: '', lending_type: 'Loan-out' };
   const [f, setF] = useState(blank); const [m, act] = useAct(); const [res, setRes] = useState(null);
@@ -81,7 +75,7 @@ export function Accession() {
     <Msg m={m} />
     <div className="mt-4 flex flex-wrap gap-2"><button className="btn-p">Save accession</button><button type="button" className="btn-t" onClick={() => setF(blank)}>Clear form</button></div></form>;
 }
-export function Circulation() {
+export function Circulation({ mode }) { // 'requests', 'borrowing', or both
   const { data, reload } = useLoad('/loans'); const [m, act] = useAct(reload); const L = data || [];
   const btn = (id, a, label, cls, ask) => <button className={`${cls} btn-sm`} onClick={() => confirm(ask || `${label} request R${id}?`) && act(`/loans/${id}/${a}`)}>{label}</button>;
   const who = l => <span>{l.full_name}<small className="block text-stone-600">{l.user_id} · {l.role === 'faculty' ? 'Faculty' : 'Student'}</small></span>;
@@ -92,13 +86,16 @@ export function Circulation() {
     if (d.error) return <small className="font-semibold text-red-800 dark:text-red-300">{d.error}</small>;
     return <span>{fmtDateTime(d.due_at)}<small className="block text-stone-600">{d.end_of_school_year ? 'End of the school year'
       : d.adjusted ? `If released today; moved past ${[...new Set(d.skipped.map(x => x.reason))].join(', ')}` : 'If released today'}</small></span>; };
-  return <><h1 className="text-2xl font-bold">Circulation & Loans</h1>
+  return <><h1 className="text-2xl font-bold">{mode === 'requests' ? 'Book Requests' : mode === 'borrowing' ? 'Borrowing and Returning' : 'Book Requests'}</h1>
     <p className="mb-3 text-sm text-stone-600">Approve a request to reserve a copy, then click Release when the borrower picks it up. The due date is set at release. Faculty Loan-out books are due at the end of the school year.</p>
     <Msg m={m} />
+    {mode !== 'borrowing' && <>
     <h2 className="mb-2 mt-5 text-lg font-bold">Pending Requests</h2>
     <Table loading={!data} head={['Request ID', 'Book Title', 'Borrower', 'Type', 'Requested', 'Borrow date', 'Due date', 'Action']} empty="No pending requests."
       rows={L.filter(l => l.status === 'Pending').map(l => [`R${l.id}`, l.title, who(l), l.request_type, fmtShort(l.requested_at), borrowCell(l), dueCell(l),
         <span className="flex flex-wrap gap-2">{btn(l.id, 'approve', 'Approve', 'btn-s')}{btn(l.id, 'reject', 'Reject', 'btn-d')}</span>])} />
+    </>}
+    {mode !== 'requests' && <>
     <h2 className="mb-2 mt-5 text-lg font-bold">Approved: Waiting for Release</h2>
     <Table loading={!data} head={['Request ID', 'Book Title', 'Borrower', 'Type', 'Approved', 'Borrow date', 'Due date', 'Action']} empty="No approved requests waiting for pick-up."
       rows={L.filter(l => l.status === 'Approved').map(l => [`R${l.id}`, l.title, who(l), l.request_type, fmtShort(l.approved_at), borrowCell(l), dueCell(l),
@@ -110,10 +107,11 @@ export function Circulation() {
     <h2 className="mb-2 mt-5 text-lg font-bold">Borrowing History</h2>
     <Table loading={!data} head={['Borrower', 'Book Title', 'Requested', 'Released', 'Due', 'Returned', 'Status']}
       rows={L.filter(l => ['Returned', 'Rejected', 'Cancelled'].includes(l.status)).map(l => [who(l), l.title, fmtShort(l.requested_at),
-        fmtShort(l.borrowed_at), l.due_at ? fmtDateTime(l.due_at) : '—', fmtShort(l.returned_at), <Badge s={l.status} />])} /></>;
+        fmtShort(l.borrowed_at), l.due_at ? fmtDateTime(l.due_at) : '—', fmtShort(l.returned_at), <Badge s={l.status} />])} />
+    </>}</>;
 }
 export function Logs() {
   const { data } = useLoad('/logs');
   return <><h1 className="text-2xl font-bold">Log History</h1><p className="mb-3 text-sm text-stone-600">Who added, edited, updated, or deleted a record, and when</p>
-    <Table loading={!data} head={['Admin', 'Action', 'Record', 'Date', 'Time']} rows={(data || []).map(l => [l.admin, l.action, l.record, l.date, l.time])} /></>;
+    <Table loading={!data} head={['Staff', 'Action', 'Record', 'Date', 'Time']} rows={(data || []).map(l => [l.admin, l.action, l.record, l.date, l.time])} /></>;
 }

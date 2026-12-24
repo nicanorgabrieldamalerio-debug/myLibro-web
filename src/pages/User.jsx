@@ -1,3 +1,4 @@
+import { myBase } from '../lib/routes.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useLoad } from '../api.js';
@@ -156,11 +157,11 @@ export function UserDashboard({ user }) {
       <StatCard label="Pending requests" value={n(pending.length)} sub="Waiting for approval or pick-up" />
       <StatCard label="Clearance" value={n(open.length ? 'Not cleared' : 'Cleared')} sub={open.length ? 'Return all books first' : 'No unreturned books'} />
     </div>
-    <div className="my-4"><Link to="/app/catalog" className="btn-p gap-2"><Icon name="bookOpen" size={18} />Borrow a book</Link></div>
+    <div className="my-4"><Link to={`${myBase()}/catalog`} className="btn-p gap-2"><Icon name="bookOpen" size={18} />Borrow a book</Link></div>
 
     {/* one column, in this order: My Information → My Unreturned Books → Books → My Borrowing History */}
     <div className="space-y-6">
-      <Panel title="My Information" icon="user" action={<More to="/app/profile">Edit</More>}>
+      <Panel title="My Information" icon="user" action={<More to={`${myBase()}/profile`}>Edit</More>}>
         <div className="flex items-center gap-3 py-4">
           <Avatar user={user} />
           <div className="min-w-0 flex-1"><div className="truncate font-bold">{user.full_name}</div><div className="text-xs text-stone-600">{roleLabel(user.role)} · {user.school_id}</div></div>
@@ -169,13 +170,13 @@ export function UserDashboard({ user }) {
         {[['Email', user.email], ['ID', user.school_id], ['Role', roleLabel(user.role)]].map(([k, v]) =>
           <div key={k} className="flex justify-between gap-3 border-t border-stone-100 py-2.5 text-sm"><span className="text-stone-600">{k}</span><b className="min-w-0 truncate">{v}</b></div>)}
       </Panel>
-      <Panel title="My Unreturned Books" icon="bookOpen" action={<More to="/app/mine">Clearance</More>}>
+      <Panel title="My Unreturned Books" icon="bookOpen" action={<More to={`${myBase()}/mine`}>Clearance</More>}>
         {wait ? <None>Loading…</None> : open.length ? open.map(l => <Row key={l.id} left={l.title} sub={due(l)} right={<Badge s={loanBadge(l)} />} />) : <None>No unreturned books. You are cleared.</None>}
       </Panel>
-      <Panel title="Books" icon="library" action={<More to="/app/catalog">Catalog</More>}>
+      <Panel title="Books" icon="library" action={<More to={`${myBase()}/catalog`}>Catalog</More>}>
         {!books.data ? <None>Loading…</None> : B.length ? B.map(b => <Row key={b.id} left={b.title} sub={`${b.copies_left} ${b.copies_left === 1 ? 'copy' : 'copies'} left`} right={<Badge s={b.status} />} />) : <None>No books yet.</None>}
       </Panel>
-      <Panel title="My Borrowing History" icon="history" action={<More to="/app/mine">View all</More>}>
+      <Panel title="My Borrowing History" icon="history" action={<More to={`${myBase()}/mine`}>View all</More>}>
         {wait ? <None>Loading…</None> : history.length ? history.map(l => { const [sub, st] = hist(l); return <Row key={l.id} left={l.title} sub={sub} right={<Badge s={st} />} />; }) : <None>No borrowing history yet.</None>}
       </Panel>
     </div>

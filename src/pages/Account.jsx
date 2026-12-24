@@ -1,3 +1,4 @@
+import { myBase } from '../lib/routes.js';
 // Pages opened from the profile drop-down menu (all roles): Edit Profile, Settings & Privacy, Help & Support.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -110,7 +111,7 @@ const Q = ({ q, children }) => (
   </details>);
 
 export function Help({ user }) {
-  const r = user.role, base = r === 'admin' ? '/admin' : '/app';
+  const r = user.role, base = myBase();
   const L = ({ to, children }) => <Link to={base + to} className="font-semibold text-brand-ink underline">{children}</Link>;
   const faq = r === 'admin' ? <>
     <Q q="How do I approve a new student or faculty account?">Open <L to="/accounts">Account Management</L>. Pending accounts are listed first. Press <b>Approve</b>. Use <b>Deactivate</b> to block an account.</Q>

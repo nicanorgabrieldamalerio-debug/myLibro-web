@@ -40,57 +40,54 @@ function PasswordField({ id = 'password', value, onChange, auto }) {
         className="grid h-11 w-14 shrink-0 place-items-center rounded-lg text-sm font-semibold text-brand-ink focus-visible:outline focus-visible:outline-4 focus-visible:outline-pink-600">{show ? 'Hide' : 'Show'}</button></div></div>;
 }
 
-/* role: 'student' | 'faculty' | 'admin' */
-export function Login({ role, onLogin }) {
-  const nav = useNavigate(), isAdmin = role === 'admin', isFac = role === 'faculty';
+/* two login pages: /login (students and faculty) and /admin-login (library staff) */
+export function Login({ staff, onLogin }) {
+  const nav = useNavigate(), isAdmin = !!staff;
   const [f, setF] = useState({ id: '', password: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       onLogin(isAdmin ? await api('/auth/admin-login', { method: 'POST', body: { username: f.id, password: f.password } })
-        : await api('/auth/login', { method: 'POST', body: { email: f.id, password: f.password, role } }));
+        : await api('/auth/login', { method: 'POST', body: { email: f.id, password: f.password } }));
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
   return <Page><form onSubmit={submit} noValidate={false}>
-    <p className="pr-16 text-sm font-bold text-brand-ink">{isAdmin ? 'myLibro admin portal' : isFac ? 'myLibro faculty login' : 'myLibro student login'}</p>
+    <p className="pr-16 text-sm font-bold text-brand-ink">{isAdmin ? 'myLibro admin login' : 'myLibro Login'}</p>
     <h1 className="mt-2 text-3xl font-bold">Welcome back</h1>
     <p className="mt-2 text-stone-600 lg:whitespace-nowrap">Sign in with your library account to continue.</p>
     <Alert>{err}</Alert>
-    {isAdmin ? <TextField id="id" label="Username or Admin ID" placeholder="Enter your username or Admin ID" autoComplete="username" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} />
-      : <TextField id="id" label="Email" type="email" placeholder="Enter your email" autoComplete="email" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} />}
+    <TextField id="id" label={isAdmin ? 'Username or Admin ID' : 'Email'} type={isAdmin ? 'text' : 'email'} placeholder={isAdmin ? 'Enter your username or Admin ID' : 'Enter your email'} autoComplete={isAdmin ? 'username' : 'email'} value={f.id} onChange={e => setF({ ...f, id: e.target.value })} />
     <PasswordField auto="current-password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} />
     <button className="btn-p mt-6 w-full" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}</button>
     {!isAdmin && <div className="mt-5 border-t border-dashed border-accent pt-4 text-center text-sm">Don’t have an account yet?
-      <button type="button" className="btn mt-3 w-full border border-brand-ink text-brand-ink hover:bg-stone-100" onClick={() => nav(isFac ? '/faculty/signup' : '/signup')}>Create account</button></div>}
-    <p className="mt-4 text-center text-sm text-stone-600">Trouble signing in? Contact the school librarian.</p>
-  </form>
-  <nav aria-label="Other logins" className="mt-3 flex justify-center gap-6 text-sm">
-    {role !== 'student' && <a className="text-brand-ink underline" href="/login">Student login</a>}
-    {role !== 'faculty' && <a className="text-brand-ink underline" href="/faculty/login">Faculty login</a>}
-    {role !== 'admin' && <a className="text-brand-ink underline" href="/admin/login">Admin portal</a>}
-  </nav></Page>;
+      <button type="button" className="btn mt-3 w-full border border-brand-ink text-brand-ink hover:bg-stone-100" onClick={() => nav('/register')}>Create account</button></div>}
+    <p className="mt-4 text-center text-sm text-stone-600">{isAdmin ? 'Trouble signing in? Contact your campus IT support.' : 'Trouble signing in? Contact the school librarian.'}</p>
+  </form></Page>;
 }
 
-export function SignUp({ role }) {
-  const nav = useNavigate(), isFac = role === 'faculty', T = isFac ? 'Faculty' : 'Student';
+export function SignUp() {
+  const nav = useNavigate(), [role, setRole] = useState('');
+  const isFac = role === 'faculty', T = isFac ? 'Faculty' : role ? 'Student' : '';
   const blank = { school_id: '', full_name: '', email: '', password: '' };
   const [f, setF] = useState(blank), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   async function submit(e) {
     e.preventDefault(); setErr(''); setOk(''); setBusy(true);
-    try { const d = await api('/auth/signup', { method: 'POST', body: { ...f, role } }); setOk(d.message); setF(blank); }
+    try { const d = await api('/auth/signup', { method: 'POST', body: { ...f, role } }); setOk(d.message); setF(blank); setRole(''); }
     catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
   return <Page><form onSubmit={submit}>
-    <button type="button" className="btn-t btn-sm" onClick={() => nav(isFac ? '/faculty/login' : '/login')}>← Back to Login</button>
-    <h1 className="mt-4 text-2xl font-bold">{T} Sign-Up</h1>
+    <button type="button" className="btn-t btn-sm" onClick={() => nav('/login')}>← Back to Login</button>
+    <h1 className="mt-4 text-2xl font-bold">Create Account</h1>
     <p className="mt-1 text-sm text-stone-600">{SCHOOL}</p>
-    <TextField id="sid" label={`${T} ID`} value={f.school_id} onChange={set('school_id')} />
+    <label className="mt-4 block text-sm font-semibold">Account type <span className="text-red-700">*</span>
+      <select className="input mt-1 font-normal" required value={role} onChange={e => setRole(e.target.value)}><option value="" disabled>Select Student or Faculty</option><option value="student">Student</option><option value="faculty">Faculty</option></select></label>
+    <TextField id="sid" label={T ? `${T} ID` : 'School ID'} value={f.school_id} onChange={set('school_id')} />
     <TextField id="fn" label="Full name" autoComplete="name" value={f.full_name} onChange={set('full_name')} />
     <TextField id="em" label={isFac ? 'Institutional email' : 'Email'} type="email" autoComplete="email" value={f.email} onChange={set('email')} />
     <PasswordField id="pw" auto="new-password" value={f.password} onChange={set('password')} />
     <Alert>{err}</Alert><Alert type="o">{ok}</Alert>
-    <button className="btn-p mt-4 w-full" disabled={busy}>{busy ? 'Please wait…' : `Submit ${T} Application`}</button>
-    <p className="mt-3 text-center text-sm text-stone-600">Your account stays Pending until the Admin approves it.</p>
+    <button className="btn-p mt-4 w-full" disabled={busy}>{busy ? 'Please wait…' : 'Create Account'}</button>
+    <p className="mt-3 text-center text-sm text-stone-600">Use the ID and full name on your school enrolment record.</p>
   </form></Page>;
 }

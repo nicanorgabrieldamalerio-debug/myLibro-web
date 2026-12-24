@@ -13,7 +13,7 @@ const LOOK = { // icon + color per kind of event
   cancelled: ['x', 'amber'], due_reminder: ['bell', 'amber'], due_today: ['alert', 'amber'], overdue: ['alert', 'red'], new_request: ['clipboard', 'amber'],
 };
 /** Where a notification leads: the Admin works in Circulation; borrowers see Clearance and History. */
-const target = base => base === '/admin' ? ['/admin/circulation', 'Open in Circulation & Loans'] : ['/app/mine', 'View in Clearance and History'];
+const target = base => base === '/admin' || base === '/librarian' ? [`${base}/requests`, 'Open in Book Requests'] : [`${base}/mine`, 'View in Clearance and History'];
 const TONE = { blue: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300', green: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
   red: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300', amber: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' };
 const Dot = ({ type }) => { const [icon, tone] = LOOK[type] || ['bell', 'blue']; return <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${TONE[tone]}`} aria-hidden><Icon name={icon} size={18} /></span>; };
@@ -59,7 +59,7 @@ export function NotificationBell({ base }) {
           </div>
           <ul className="max-h-[60vh] overflow-y-auto">
             {!data ? <li className="p-6 text-center text-sm text-stone-500">Loading…</li>
-              : !items.length ? <li className="p-6 text-center text-sm text-stone-500">{base === '/admin' ? 'No notifications yet. New borrowing requests will appear here.' : "No notifications yet. You'll see updates about your requests and due dates here."}</li>
+              : !items.length ? <li className="p-6 text-center text-sm text-stone-500">{['/admin', '/librarian'].includes(base) ? 'No notifications yet. New borrowing requests will appear here.' : "No notifications yet. You'll see updates about your requests and due dates here."}</li>
               : items.map(n => (
                 <li key={n.id} className="border-t first:border-0">
                   <button type="button" onClick={() => pick(n)} className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-stone-100 focus-visible:bg-stone-100 focus-visible:outline-none ${n.read ? '' : 'bg-blue-50/60 dark:bg-blue-950/30'}`}>
@@ -78,14 +78,14 @@ export function NotificationBell({ base }) {
 }
 
 /* ---------- /app/notifications and /admin/notifications: full history ---------- */
-export function NotificationsPage({ base = '/app' }) {
+export function NotificationsPage({ base }) {
   const [to, toLabel] = target(base);
   const { data, err } = useNotifications(), [show, setShow] = useState('all'), [msg, setMsg] = useState('');
   const items = (data?.items || []).filter(n => show === 'all' || !n.read);
   const markAll = async () => { const d = await api('/notifications/read-all', { method: 'PATCH' }); setMsg(d.message); };
   return <>
     <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-bold">Notifications</h1><p className="text-sm text-stone-600">{base === '/admin' ? 'New borrowing requests from students and faculty.' : 'Updates about your borrowing requests and due dates.'}</p></div>
+      <div><h1 className="text-2xl font-bold">Notifications</h1><p className="text-sm text-stone-600">{['/admin', '/librarian'].includes(base) ? 'New borrowing requests from students and faculty.' : 'Updates about your borrowing requests and due dates.'}</p></div>
       {data?.unread > 0 && <button type="button" className="btn-t btn-sm" onClick={markAll}>Mark all as read</button>}
     </div>
     <Alert>{err}</Alert><Alert type="o">{msg}</Alert>

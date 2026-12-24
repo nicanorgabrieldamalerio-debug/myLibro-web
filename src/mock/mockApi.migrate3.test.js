@@ -21,8 +21,8 @@ const v2 = {
 };
 const store = new Map([['mylibro:data:v1', JSON.stringify(v2)]]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() };
-const { api, apiBlob } = await import('./mockApi.js');
-const as = id => localStorage.setItem('token', String(id));
+const { api, apiBlob, startSession } = await import('./mockApi.js');
+const as = id => localStorage.setItem('token', startSession(id));
 
 test('placeholder e-books get real content; the Library Guide is added; uploads are untouched', async () => {
   as(2);

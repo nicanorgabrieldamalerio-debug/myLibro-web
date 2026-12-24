@@ -15,11 +15,18 @@ import { EBookPage } from './pages/EBookReader.jsx';
 import SchoolCalendar from './pages/Calendar.jsx';
 import { NotificationsPage } from './Notifications.jsx';
 
-// [route, label, icon name from src/icons.jsx]
-const ADMIN = [['/admin', 'Dashboard', 'dashboard'], ['/admin/accounts', 'Account Management', 'userCheck'], ['/admin/accession', 'Accession Module', 'bookPlus'],
-  ['/admin/catalog', 'Book Catalog', 'library'], ['/admin/circulation', 'Circulation & Loans', 'swap'], ['/admin/calendar', 'School Calendar', 'calendar'], ['/admin/inventory', 'Inventory Records', 'clipboard'],
-  ['/admin/reports', 'Reports & Analytics', 'chart'], ['/admin/ebooks', 'E-Book Management', 'tablet'], ['/admin/disposal', 'Disposal Records', 'trash'], ['/admin/logs', 'Log History', 'history']];
-const USER = [['/app', 'Dashboard', 'dashboard'], ['/app/catalog', 'Library Catalog', 'bookOpen'], ['/app/mine', 'Clearance and History', 'clearance'], ['/app/ebooks', 'E-Book', 'tablet']];
+// [sub-route, label, icon name from src/icons.jsx]
+const HEAD = [['dashboard', 'Dashboard', 'dashboard'], ['books', 'Book Management', 'library'], ['users', 'User Management', 'userCheck'], ['requests', 'Book Requests', 'swap'],
+  ['clearance', 'Clearance Management', 'clearance'], ['reports', 'Reports and Analytics', 'chart'], ['ebooks', 'E-Book Management', 'tablet'], ['librarians', 'Librarian Management', 'user'],
+  ['settings-library', 'Library Settings', 'calendar'], ['logs', 'Activity Logs', 'history'], ['archive', 'Archive', 'trash'], ['profile', 'Profile', 'user']];
+const LIBRARIAN = [['dashboard', 'Dashboard', 'dashboard'], ['books', 'Book Management', 'library'], ['requests', 'Book Requests', 'swap'], ['borrowing', 'Borrowing and Returning', 'bookOpen'],
+  ['clearance', 'Clearance Management', 'clearance'], ['ebooks', 'E-Book Management', 'tablet'], ['profile', 'Profile', 'user']];
+const USER = [['dashboard', 'Dashboard', 'dashboard'], ['catalog', 'Library Catalog', 'bookOpen'], ['mine', 'Clearance and History', 'clearance'], ['ebooks', 'E-Book', 'tablet']];
+
+const Denied = ({ home }) => (
+  <div role="alert" className="grid min-h-screen place-items-center p-6 text-center">
+    <div><h1 className="text-2xl font-bold">Access denied</h1><p className="my-3">Your account is not allowed to open this page.</p><Link className="btn-p" to={home}>Go to my dashboard</Link></div>
+  </div>);
 
 export default function App() {
   const nav = useNavigate();

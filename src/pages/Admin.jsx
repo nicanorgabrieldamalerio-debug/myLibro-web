@@ -23,7 +23,7 @@ export function Dashboard() {
   const max = Math.max(1, ...months.map(m => m.count));
 
   return <>
-    <Banner title="Dashboard" sub="Library overview for the school librarian" />
+    <Banner title="Dashboard" sub="Library overview for the librarian" />
     <Alert>{stats.err || loans.err}</Alert>
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
       <StatCard label="Total Books" value={n('books')} />
@@ -33,9 +33,9 @@ export function Dashboard() {
       <StatCard label="Pending Requests" value={n('pending')} />
     </div>
     <div className="my-4 flex flex-wrap gap-2">
-      <Link to="/admin/accession" className="btn-p">Add Book</Link>
-      <Link to="/admin/circulation" className="btn-p">Record Borrowing</Link>
-      <Link to="/admin/circulation" className="btn-p">Record Return</Link>
+      <Link to={`${myBase()}/books`} className="btn-p">Add Book</Link>
+      <Link to={`${myBase()}/borrowing`} className="btn-p">Record Borrowing</Link>
+      <Link to={`${myBase()}/borrowing`} className="btn-p">Record Return</Link>
     </div>
     <div className="grid items-start gap-4 xl:grid-cols-5">
       <section className="min-w-0 rounded-2xl bg-surface p-4 shadow-sm xl:col-span-3">
@@ -58,13 +58,6 @@ export function Dashboard() {
       </div>
     </div>
   </>;
-}
-export function Accounts() {
-  const { data, reload } = useLoad('/accounts'); const [m, act] = useAct(reload);
-  return <><h1 className="mb-3 text-2xl font-bold">Account Management</h1><Msg m={m} />
-    <Table loading={!data} head={['User ID', 'Name', 'Role', 'Email', 'Status', 'Actions']} rows={(data || []).map(u => [`U-${u.id}`, u.full_name, u.role, u.email, <Badge s={u.status} />,
-      u.status === 'Active' ? <button className="btn-t btn-sm" onClick={() => confirm('Deactivate this account?') && act(`/accounts/${u.id}/status`, 'PATCH', { status: 'Deactivated' })}>Deactivate</button>
-        : <button className="btn-s btn-sm" onClick={() => act(`/accounts/${u.id}/status`, 'PATCH', { status: 'Active' })}>{u.status === 'Pending' ? 'Approve' : 'Activate'}</button>])} /></>;
 }
 export function Accession() {
   const blank = { title: '', author: '', publisher: '', quantity: '', rightful_place: '', collection_type: '', lending_type: 'Loan-out' };

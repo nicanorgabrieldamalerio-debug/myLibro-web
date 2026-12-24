@@ -52,23 +52,17 @@ export function Login({ staff, onLogin }) {
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
   return <Page><form onSubmit={submit} noValidate={false}>
-    <p className="pr-16 text-sm font-bold text-brand-ink">{isAdmin ? 'myLibro admin portal' : isFac ? 'myLibro faculty login' : 'myLibro student login'}</p>
+    <p className="pr-16 text-sm font-bold text-brand-ink">{isAdmin ? 'myLibro admin login' : 'myLibro Login'}</p>
     <h1 className="mt-2 text-3xl font-bold">Welcome back</h1>
     <p className="mt-2 text-stone-600 lg:whitespace-nowrap">Sign in with your library account to continue.</p>
     <Alert>{err}</Alert>
-    {isAdmin ? <TextField id="id" label="Username or Admin ID" placeholder="Enter your username or Admin ID" autoComplete="username" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} />
-      : <TextField id="id" label="Email" type="email" placeholder="Enter your email" autoComplete="email" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} />}
+    <TextField id="id" label={isAdmin ? 'Username or Admin ID' : 'Email'} type={isAdmin ? 'text' : 'email'} placeholder={isAdmin ? 'Enter your username or Admin ID' : 'Enter your email'} autoComplete={isAdmin ? 'username' : 'email'} value={f.id} onChange={e => setF({ ...f, id: e.target.value })} />
     <PasswordField auto="current-password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} />
     <button className="btn-p mt-6 w-full" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}</button>
     {!isAdmin && <div className="mt-5 border-t border-dashed border-accent pt-4 text-center text-sm">Don’t have an account yet?
-      <button type="button" className="btn mt-3 w-full border border-brand-ink text-brand-ink hover:bg-stone-100" onClick={() => nav(isFac ? '/faculty/signup' : '/signup')}>Create account</button></div>}
-    <p className="mt-4 text-center text-sm text-stone-600">Trouble signing in? Contact the school librarian.</p>
-  </form>
-  <nav aria-label="Other logins" className="mt-3 flex justify-center gap-6 text-sm">
-    {role !== 'student' && <a className="text-brand-ink underline" href="/login">Student login</a>}
-    {role !== 'faculty' && <a className="text-brand-ink underline" href="/faculty/login">Faculty login</a>}
-    {role !== 'admin' && <a className="text-brand-ink underline" href="/admin/login">Admin portal</a>}
-  </nav></Page>;
+      <button type="button" className="btn mt-3 w-full border border-brand-ink text-brand-ink hover:bg-stone-100" onClick={() => nav('/register')}>Create account</button></div>}
+    <p className="mt-4 text-center text-sm text-stone-600">{isAdmin ? 'Trouble signing in? Contact your campus IT support.' : 'Trouble signing in? Contact the school librarian.'}</p>
+  </form></Page>;
 }
 
 export function SignUp() {

@@ -18,7 +18,7 @@ The mock API lives in `src/mock/mockApi.js`; data is saved in the browser's loca
 | Student | `/User` | `student@email.com` | `demo123` |
 | Faculty | `/Users` | `faculty@institution.edu` | `demo123` |
 
-Other sample records: a **Pending** student (`pending@email.com`) and a **Deactivated** faculty account to demonstrate Account Management,
+faculty account to demonstrate Account Management,
 pending borrow requests, an approved request waiting for release (Earth Science, Room-use), an overdue book (Gen. Physics IV), returned books,
 and sample School Calendar holidays (Bonifacio Day, Immaculate Conception, Christmas Day, Rizal Day, New Year's Day).
 

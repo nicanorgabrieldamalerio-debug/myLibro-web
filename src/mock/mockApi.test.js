@@ -7,24 +7,25 @@ const store = new Map(); // minimal localStorage for Node
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() };
 const at = s => Date.parse(s);
 mock.timers.enable({ apis: ['Date'], now: at('2026-12-18T14:00:00+08:00') }); // Friday 2:00 PM, Manila
-const setNow = s => mock.timers.setTime(at(s));
-const { api, apiBlob } = await import('./mockApi.js');
+let signedIn; // jumping the clock would expire the session, so start a fresh one
+const setNow = s => { mock.timers.setTime(at(s)); if (signedIn) localStorage.setItem('token', startSession(signedIn)); };
+const { api, apiBlob, startSession } = await import('./mockApi.js');
 
 const as = async who => { // sign in and keep the token, like the app does
   const r = who.role === 'admin' ? await api('/auth/admin-login', { method: 'POST', body: { username: who.login, password: who.pw } })
     : await api('/auth/login', { method: 'POST', body: { role: who.role, email: who.login, password: who.pw } });
-  localStorage.setItem('token', r.token); return r.user;
+  localStorage.setItem('token', r.token); signedIn = r.user.id; return r.user;
 };
-const ADMIN = { role: 'admin', login: 'admin01', pw: 'admin123' };
+const ADMIN = { role: 'admin', login: 'headlibrarian@msunaawan.edu.ph', pw: 'head123' };
 const rejects = (p, status) => assert.rejects(p, e => e.status === status);
 const bookId = async title => (await api('/books')).find(b => b.title === title).id;
 const myNotes = async () => (await api('/notifications/mine')).items;
 let n = 0;
-async function newUser(role) { // sign up + Admin activates the account
+async function newUser(role, sy_end = '2030-01-01') { // Head Librarian enrols, then the person signs up
   n += 1; const email = `t${n}@test.edu`;
+  await as(ADMIN); await api('/enrollment', { method: 'POST', body: { rows: [{ school_id: `T-${n}`, full_name: `Test ${role} ${n}`, role, sy_end }] } });
   await api('/auth/signup', { method: 'POST', body: { role, school_id: `T-${n}`, full_name: `Test ${role} ${n}`, email, password: 'test123' } });
   await as(ADMIN); const id = (await api('/accounts')).find(u => u.email === email).id;
-  await api(`/accounts/${id}/status`, { method: 'PATCH', body: { status: 'Active' } });
   return { role, login: email, pw: 'test123', id };
 }
 const schoolToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -50,6 +51,14 @@ test('roles: Students and Faculty cannot manage the calendar or circulation', as
   localStorage.removeItem('token');
   await rejects(api('/ebooks/library'), 401);
   await rejects(apiBlob('/ebooks/1/file'), 401);
+});
+
+test('sign-up needs an enrolment record; the Librarian cannot manage accounts or e-books', async () => {
+  await rejects(api('/auth/signup', { method: 'POST', body: { role: 'student', school_id: 'X-1', full_name: 'Not Enrolled', email: 'x@test.edu', password: 'test123' } }), 403);
+  await as({ role: 'admin', login: 'librarian@msunaawan.edu.ph', pw: 'lib123' });
+  await api('/loans'); await api('/ebooks'); await api('/clearance');
+  for (const path of ['/accounts', '/librarians', '/logs', '/ebooks/activity']) await rejects(api(path), 403);
+  await rejects(api('/ebooks/1', { method: 'DELETE' }), 403);
 });
 
 test('Release step: approval reserves a copy; the due date is set once, at release (Friday -> Monday 9:00 AM)', async () => {
@@ -159,17 +168,23 @@ test('e-books: reading history is private, progress is validated, Completed at t
   await as(ADMIN); await rejects(api('/ebooks/library'), 403);
 });
 
-test('deactivated accounts lose access immediately; reserved copies cannot be disposed', async () => {
-  const s = await newUser('student');
+test('students are archived after their school year; reserved copies cannot be disposed', async () => {
+  const before = Date.now(), inDays = d => new Date(before + d * 864e5).toISOString();
+  const s = await newUser('student', inDays(2).slice(0, 10));
   await as(s); await api('/loans', { method: 'POST', body: { book_id: await bookId('Earth Science'), request_type: 'Room-use' } });
   await as(ADMIN); const l = (await api('/loans')).find(x => x.user_id === `U-${s.id}`);
   await api(`/loans/${l.id}/approve`, { method: 'PATCH' });
   const acc = (await api(`/accessions/search?q=Earth Science`)).find(x => x.status === 'Reserved');
   await rejects(api('/disposals', { method: 'POST', body: { accession_no: acc.accession_no, reason: 'Damaged' } }), 409);
-  await api(`/accounts/${s.id}/status`, { method: 'PATCH', body: { status: 'Deactivated' } });
-  localStorage.setItem('token', String(s.id)); // the deactivated user's old session
+  const oldToken = localStorage.getItem('token');
+  setNow(inDays(5));
+  localStorage.setItem('token', oldToken); // the archived student's old session
   await rejects(api('/loans/mine'), 401);
   await rejects(apiBlob('/ebooks/1/file'), 401);
+  await as(ADMIN); assert.equal((await api('/accounts')).find(u => u.id === s.id).status, 'Archived');
+  await api('/enrollment', { method: 'POST', body: { rows: [{ school_id: `T-${n}`, full_name: `Test student ${n}`, role: 'student', sy_end: '2030-01-01' }] } });
+  await as(s); // enrolled again: the account works
+  setNow(new Date(before).toISOString());
 });
 
 test('demo accounts come with sample e-books, example reading history and a pending request', async () => {
@@ -298,4 +313,36 @@ test('School year: Admin sets it; borrowed faculty books follow the new end; aft
   assert.match((await api('/loans/policy')).error, /SY 2026–2027 has ended/);
   await assert.rejects(request(f, 'Gen. Physics IV', '2027-04-12'), e => e.status === 409 && /has ended/.test(e.message));
   setNow('2026-12-18T15:00:00+08:00');
+});
+
+test('each login page accepts only its own roles; forged or logged-out sessions are refused', async () => {
+  const user = (email, password) => api('/auth/login', { method: 'POST', body: { email, password } });
+  const staff = (username, password) => api('/auth/admin-login', { method: 'POST', body: { username, password } });
+  await rejects(user('headlibrarian@msunaawan.edu.ph', 'head123'), 403);
+  await rejects(user('librarian@msunaawan.edu.ph', 'lib123'), 403);
+  const student = await newUser('student'); await rejects(staff(student.login, student.pw), 403);
+  const faculty = await newUser('faculty'); await rejects(staff(faculty.login, faculty.pw), 403);
+  localStorage.setItem('token', '1'); await rejects(api('/logs'), 401);
+  const d = await staff('librarian@msunaawan.edu.ph', 'lib123'); localStorage.setItem('token', d.token);
+  await api('/loans'); await api('/auth/logout', { method: 'POST' }); await rejects(api('/loans'), 401);
+  for (let i = 0; i < 5; i++) await rejects(user('lock@test.edu', 'no'), 401);
+  await rejects(user('lock@test.edu', 'no'), 429);
+});
+
+test('one registration serves both account types and keeps the chosen, enrolled role', async () => {
+  for (const role of ['student', 'faculty']) {
+    const who = await newUser(role);
+    assert.equal((await as(who)).role, role);
+    await api('/me', { method: 'PATCH', body: { full_name: 'Renamed', email: who.login, role: 'admin' } });
+    assert.equal((await as(who)).role, role);
+  }
+  await as(ADMIN);
+  await api('/enrollment', { method: 'POST', body: { rows: [{ school_id: 'W-1', full_name: 'Wrong Type', role: 'student', sy_end: '2030-01-01' }] } });
+  await rejects(api('/auth/signup', { method: 'POST', body: { role: 'faculty', school_id: 'W-1', full_name: 'Wrong Type', email: 'w@test.edu', password: 'test123' } }), 403);
+});
+
+test('staff sign in with an Admin ID; students and faculty cannot use an ID', async () => {
+  assert.equal((await api('/auth/admin-login', { method: 'POST', body: { username: 'admin01', password: 'head123' } })).user.role, 'admin');
+  assert.equal((await api('/auth/admin-login', { method: 'POST', body: { username: 'LIB-01', password: 'lib123' } })).user.role, 'librarian');
+  await rejects(api('/auth/login', { method: 'POST', body: { email: 'LIB-01', password: 'lib123' } }), 401);
 });

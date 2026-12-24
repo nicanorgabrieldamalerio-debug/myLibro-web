@@ -9,8 +9,8 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: { DEFAULT: '#6E1424', dark: '#4A0E1A', ink: v('brand-ink') }, // ink = brand color for text (lighter in Dark mode)
-        accent: '#F2B705',
+        brand: { DEFAULT: '#FFBCD9', dark: '#5C2340', on: '#4A0E2A', ink: v('brand-ink') }, // ink = brand color for text (lighter in Dark mode)
+        accent: '#FF8FC3',
         surface: v('surface'), // cards, tables, inputs, header
         stone,
       },

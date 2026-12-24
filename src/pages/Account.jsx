@@ -1,3 +1,4 @@
+import { myBase } from '../lib/routes.js';
 // Pages opened from the profile drop-down menu (all roles): Edit Profile, Settings & Privacy, Help & Support.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -45,11 +46,11 @@ export function Profile({ user, onUser }) {
 /* ---------- Settings & Privacy ---------- */
 const Preview = ({ dark }) => ( // small picture of the theme (fixed colors, so it looks the same in both modes)
   <div aria-hidden="true" className={`flex h-24 overflow-hidden rounded-lg border ${dark ? 'border-[#3a3633] bg-[#141211]' : 'border-[#e7e5e4] bg-[#fafaf9]'}`}>
-    <div className={`w-1/4 ${dark ? 'bg-[#4A0E1A]' : 'bg-[#6E1424]'}`} />
+    <div className={`w-1/4 ${dark ? 'bg-[#5C2340]' : 'bg-[#FFBCD9]'}`} />
     <div className="flex-1 space-y-1.5 p-2">
       <div className={`h-2 w-1/2 rounded ${dark ? 'bg-[#e7e5e4]' : 'bg-[#292524]'}`} />
       <div className={`h-9 rounded border ${dark ? 'border-[#3a3633] bg-[#1f1c1a]' : 'border-[#e7e5e4] bg-white'}`} />
-      <div className="h-2 w-1/3 rounded bg-[#F2B705]" />
+      <div className="h-2 w-1/3 rounded bg-[#FF8FC3]" />
     </div>
   </div>);
 
@@ -69,7 +70,7 @@ export function Settings({ user, theme, setTheme }) {
     <Section icon={theme === 'dark' ? 'moon' : 'sun'} title="Appearance" sub="Light is the default. Your choice is saved for your account on this device.">
       <fieldset className="mt-3"><legend className="sr-only">Theme</legend>
         <div className="grid gap-3 sm:grid-cols-2">{[['light', 'Light', 'sun'], ['dark', 'Dark', 'moon']].map(([v, label, icon]) => (
-          <label key={v} className={`cursor-pointer rounded-xl border-2 p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-pink-600 ${theme === v ? 'border-brand dark:border-accent' : 'border-stone-200 hover:border-stone-400'}`}>
+          <label key={v} className={`cursor-pointer rounded-xl border-2 p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-pink-600 ${theme === v ? 'border-brand-ink dark:border-accent' : 'border-stone-200 hover:border-stone-400'}`}>
             <input type="radio" name="theme" value={v} className="sr-only" checked={theme === v} onChange={() => setTheme(v)} />
             <Preview dark={v === 'dark'} />
             <span className="mt-2 flex items-center gap-2 font-semibold"><Icon name={icon} size={18} />{label}
@@ -110,10 +111,10 @@ const Q = ({ q, children }) => (
   </details>);
 
 export function Help({ user }) {
-  const r = user.role, base = r === 'admin' ? '/admin' : '/app';
+  const r = user.role, base = myBase();
   const L = ({ to, children }) => <Link to={base + to} className="font-semibold text-brand-ink underline">{children}</Link>;
   const faq = r === 'admin' ? <>
-    <Q q="How do I approve a new student or faculty account?">Open <L to="/accounts">Account Approvals</L>. Pending accounts are listed first. Press <b>Approve</b>. Use <b>Deactivate</b> to block an account.</Q>
+    <Q q="How do I approve a new student or faculty account?">Open <L to="/accounts">Account Management</L>. Pending accounts are listed first. Press <b>Approve</b>. Use <b>Deactivate</b> to block an account.</Q>
     <Q q="How do I add newly received books?">Open the <L to="/accession">Accession Module</L>, fill in the book details and the quantity, then press <b>Save accession</b>. Accession/log numbers are assigned automatically.</Q>
     <Q q="How do I release a book and set its due date?">Open <L to="/circulation">Circulation & Loans</L>. After you approve a request, it moves to <b>Approved: Waiting for Release</b> and a copy is reserved. When the borrower picks up the book, press <b>Release</b>: the due date is calculated at that moment (students: 9:00 AM the next school day, skipping weekends and the days on the School Calendar; faculty Loan-out: 5:00 PM on the last open day of the school year). The <b>Borrow date</b> column shows the day a faculty member wants to pick up the book. Press <b>Cancel</b> if the book is never picked up.</Q>
     <Q q="How do I know about new borrowing requests?">Press the bell at the top right. You get a notification for every new request; for faculty Loan-out requests it includes the borrow date and the due date. <L to="/notifications">See all notifications</L>.</Q>

@@ -13,7 +13,8 @@ The mock API lives in `src/mock/mockApi.js`; data is saved in the browser's loca
 ## Roles and demo accounts
 | Role | Login page | Login | Password |
 |---|---|---|---|
-| Admin | `/admin-login` | `admin01` | `admin123` |
+| Head Librarian | `/admin` | `admin01` | `head123` |
+| Librarian | `/admin` | `LIB-01` | `lib123` |
 | Student | `/login` | `student@email.com` | `demo123` |
 | Faculty | `/login` | `faculty@institution.edu` | `demo123` |
 

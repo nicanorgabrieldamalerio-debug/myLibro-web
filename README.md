@@ -15,8 +15,8 @@ The mock API lives in `src/mock/mockApi.js`; data is saved in the browser's loca
 |---|---|---|---|
 | Head Librarian | `/admin` | `admin01` | `head123` |
 | Librarian | `/admin` | `LIB-01` | `lib123` |
-| Student | `/login` | `student@email.com` | `demo123` |
-| Faculty | `/login` | `faculty@institution.edu` | `demo123` |
+| Student | `/User` | `student@email.com` | `demo123` |
+| Faculty | `/Users` | `faculty@institution.edu` | `demo123` |
 
 Other sample records: a **Pending** student (`pending@email.com`) and a **Deactivated** faculty account to demonstrate Account Management,
 pending borrow requests, an approved request waiting for release (Earth Science, Room-use), an overdue book (Gen. Physics IV), returned books,
